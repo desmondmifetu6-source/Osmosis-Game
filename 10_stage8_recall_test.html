@@ -543,21 +543,7 @@
     if (skipBtn) {
       skipBtn.addEventListener('click', function () {
         if (typeof Stage7Controller !== 'undefined') {
-          const sc = Stage7Controller;
-          if (sc.state.phase === 'answer') {
-            const word = sc.state.sequence[sc.state.idx];
-            const meaning = (sc.state.gameData.meanings && sc.state.gameData.meanings[word]) ? sc.state.gameData.meanings[word] : '';
-            const dc = sc.state.domCache;
-            if (dc.revealWordEl) dc.revealWordEl.textContent = word;
-            if (dc.revealMeaningEl) dc.revealMeaningEl.textContent = meaning;
-            if (dc.revealEl) dc.revealEl.style.display = 'block';
-            if (dc.feedbackEl) { dc.feedbackEl.className = 'nd-feedback partial'; dc.feedbackEl.textContent = 'Skipped.'; }
-            sc.state.phase = 'next';
-            const isLast = sc.state.idx >= sc.state.sequence.length - 1;
-            if (dc.mainBtn) dc.mainBtn.textContent = isLast ? 'Finish to Results' : 'Next';
-          } else if (sc.state.phase === 'next' || sc.state.phase === 'intro') {
-            sc.advanceToNextCard();
-          }
+          Stage7Controller.skipCard();
         }
       });
     }

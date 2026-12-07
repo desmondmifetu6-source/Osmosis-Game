@@ -17,7 +17,8 @@ const Stage7Controller = {
     phase: 'intro',
     stageStartScore: 0,
     isFinishing: false,
-    isSecondChance: false
+    isSecondChance: false,
+    flashTimer: null
   },
 
   CONFIG: {
@@ -160,25 +161,40 @@ const Stage7Controller = {
     }
   },
 
+  clearFlashTimer() {
+    if (this.state.flashTimer) {
+      clearTimeout(this.state.flashTimer);
+      this.state.flashTimer = null;
+    }
+  },
+
   finishStage() {
     if (this.state.isFinishing) return;
     this.state.isFinishing = true;
+    this.clearFlashTimer();
 
-    if (typeof VoiceManager !== 'undefined') VoiceManager.stop();
-    sharedState.save(this.state.gameData);
-    const stageScore = Math.max(0, (this.state.gameData.score || 0) - this.state.stageStartScore);
+    if (typeof VoiceManager !== 'undefined') {
+      try { VoiceManager.stop(); } catch (_) {}
+    }
+    const targetUrl = (this.state.gameData && this.state.gameData.isStemHunt)
+      ? 'module_word_hunt.html?celebration=true'
+      : '10b_stage8_complete.html';
 
-    if (typeof AudioManager !== 'undefined') AudioManager.play('success');
+    try {
+      sharedState.save(this.state.gameData);
+      const stageScore = Math.max(0, (this.state.gameData.score || 0) - this.state.stageStartScore);
 
-    sharedState.showStageScoreThen('stage7', "Stage 7: Final Recall Test", stageScore, () => {
-      if (this.state.gameData && this.state.gameData.isStemHunt) {
-        if (typeof window.navigateWithTransition === 'function') navigateWithTransition('module_word_hunt.html?celebration=true');
-        else window.location.href = 'module_word_hunt.html?celebration=true';
-      } else {
-        if (typeof window.navigateWithTransition === 'function') navigateWithTransition('10b_stage8_complete.html');
-        else window.location.href = '10b_stage8_complete.html';
-      }
-    });
+      if (typeof AudioManager !== 'undefined') AudioManager.play('success');
+
+      sharedState.showStageScoreThen('stage8', "Stage 8: Final Recall Test", stageScore, () => {
+        if (typeof window.navigateWithTransition === 'function') navigateWithTransition(targetUrl);
+        else window.location.href = targetUrl;
+      });
+    } catch (err) {
+      console.error('Stage 8 finishStage fallback navigation:', err);
+      if (typeof window.navigateWithTransition === 'function') navigateWithTransition(targetUrl);
+      else window.location.href = targetUrl;
+    }
   },
 
   getWordMeaning(word) {
@@ -246,7 +262,11 @@ const Stage7Controller = {
     }
     this.state.phase = 'flash';
 
-    setTimeout(() => {
+    this.clearFlashTimer();
+    this.state.flashTimer = setTimeout(() => {
+      this.state.flashTimer = null;
+      if (this.state.phase !== 'flash') return;
+
       if (domCache.memoryBoxEl) {
         domCache.memoryBoxEl.innerHTML = `<div class="nd-hidden-note">Now type the word and meaning you saw.</div>`;
       }
@@ -262,7 +282,10 @@ const Stage7Controller = {
   },
 
   advanceToNextCard() {
-    if (typeof VoiceManager !== 'undefined') VoiceManager.stop();
+    this.clearFlashTimer();
+    if (typeof VoiceManager !== 'undefined') {
+      try { VoiceManager.stop(); } catch (_) {}
+    }
     this.state.isSecondChance = false;
     this.state.idx += 1;
     if (this.state.idx >= this.state.sequence.length) {
@@ -270,6 +293,51 @@ const Stage7Controller = {
       return;
     }
     this.showFlashCard();
+  },
+
+  renderRevealedAnswer(word, meaning) {
+    const { domCache } = this.state;
+    if (domCache.revealWordEl) domCache.revealWordEl.textContent = word || '';
+    if (domCache.revealMeaningEl) {
+      if (typeof window.renderScienceText === 'function') {
+        domCache.revealMeaningEl.removeAttribute('data-raw-content');
+        domCache.revealMeaningEl.setAttribute('data-raw-content', meaning || '');
+        window.renderScienceText(domCache.revealMeaningEl);
+      } else {
+        domCache.revealMeaningEl.textContent = meaning || '';
+      }
+    }
+    if (domCache.revealEl) domCache.revealEl.style.display = 'block';
+  },
+
+  skipCard() {
+    const { domCache, sequence, idx, phase } = this.state;
+    if (phase === 'advancing') return;
+
+    if (phase === 'next' || phase === 'intro') {
+      this.advanceToNextCard();
+      return;
+    }
+
+    if (phase === 'flash' || phase === 'answer') {
+      this.clearFlashTimer();
+      const word = sequence[idx];
+      const meaning = this.getWordMeaning(word);
+
+      if (domCache.inputWrapEl) domCache.inputWrapEl.style.display = 'block';
+      this.renderRevealedAnswer(word, meaning);
+      if (domCache.feedbackEl) {
+        domCache.feedbackEl.className = 'nd-feedback partial';
+        domCache.feedbackEl.textContent = 'Skipped.';
+      }
+
+      this.state.phase = 'next';
+      const isLast = idx >= sequence.length - 1;
+      if (domCache.mainBtn) {
+        domCache.mainBtn.disabled = false;
+        domCache.mainBtn.textContent = isLast ? 'Finish to Results' : 'Next';
+      }
+    }
   },
 
   handleMainAction() {
@@ -306,14 +374,26 @@ const Stage7Controller = {
     if (domCache.inputWrapEl) domCache.inputWrapEl.style.display = 'none';
     if (domCache.memoryBoxEl) {
       domCache.memoryBoxEl.style.display = 'flex';
-      domCache.memoryBoxEl.innerHTML = `<div class="nd-word">${this.escapeHTML(word)}</div><div class="nd-meaning">${this.escapeHTML(meaning)}</div>`;
+      const formattedMeaning = (typeof window.formatScienceText === 'function')
+        ? window.formatScienceText(meaning)
+        : this.escapeHTML(meaning);
+      domCache.memoryBoxEl.innerHTML = `<div class="nd-word">${this.escapeHTML(word)}</div><div class="nd-meaning">${formattedMeaning}</div>`;
+      const mEl = domCache.memoryBoxEl.querySelector('.nd-meaning');
+      if (mEl && typeof window.renderScienceText === 'function') {
+        window.renderScienceText(mEl);
+      }
     }
     if (domCache.mainBtn) {
       domCache.mainBtn.disabled = true;
       domCache.mainBtn.textContent = 'Memorize...';
     }
+    this.state.phase = 'flash';
 
-    setTimeout(() => {
+    this.clearFlashTimer();
+    this.state.flashTimer = setTimeout(() => {
+      this.state.flashTimer = null;
+      if (this.state.phase !== 'flash') return;
+
       if (domCache.memoryBoxEl) {
         domCache.memoryBoxEl.innerHTML = `<div class="nd-hidden-note">Try again! (Half points available)</div>`;
       }
@@ -323,11 +403,12 @@ const Stage7Controller = {
         domCache.mainBtn.disabled = false;
         domCache.mainBtn.textContent = (idx === sequence.length - 1) ? 'Check & Finish' : 'Check';
       }
+      this.state.phase = 'answer';
     }, 2500);
   },
 
   submitAnswer() {
-    const { domCache, sequence, idx, isSecondChance } = this.state;
+    const { domCache, sequence, idx, isSecondChance, gameData } = this.state;
     const word = sequence[idx];
     const meaning = this.getWordMeaning(word);
     const userWord = domCache.wordInput ? domCache.wordInput.value : '';
@@ -356,11 +437,10 @@ const Stage7Controller = {
               domCache.feedbackEl.className = 'nd-feedback bad';
               domCache.feedbackEl.textContent = "Forfeited. Look at the answer and click next.";
             }
-            if (domCache.revealWordEl) domCache.revealWordEl.textContent = word;
-            if (domCache.revealMeaningEl) domCache.revealMeaningEl.textContent = meaning;
-            if (domCache.revealEl) domCache.revealEl.style.display = 'block';
+            this.renderRevealedAnswer(word, meaning);
             this.state.phase = 'next';
             if (domCache.mainBtn) {
+              domCache.mainBtn.disabled = false;
               domCache.mainBtn.textContent = (idx === sequence.length - 1) ? 'Finish to Results' : 'Next';
             }
           }
@@ -397,8 +477,16 @@ const Stage7Controller = {
         domCache.feedbackEl.textContent = `Excellent! You remembered it perfectly! +${finalPts} pts`;
         if (typeof AudioManager !== 'undefined') AudioManager.play('success');
 
+        this.state.phase = 'advancing';
+        if (domCache.mainBtn) {
+          domCache.mainBtn.disabled = true;
+          domCache.mainBtn.textContent = (idx === sequence.length - 1) ? 'Finishing...' : 'Next...';
+        }
+
         // Snappy auto-advance for flawless recall
-        setTimeout(() => {
+        this.clearFlashTimer();
+        this.state.flashTimer = setTimeout(() => {
+          this.state.flashTimer = null;
           this.advanceToNextCard();
         }, 850);
         return;
@@ -413,20 +501,11 @@ const Stage7Controller = {
       }
     }
 
-    if (domCache.revealWordEl) domCache.revealWordEl.textContent = word;
-    if (domCache.revealMeaningEl) {
-      if (typeof window.renderScienceText === 'function') {
-        domCache.revealMeaningEl.removeAttribute('data-raw-content');
-        domCache.revealMeaningEl.setAttribute('data-raw-content', meaning);
-        window.renderScienceText(domCache.revealMeaningEl);
-      } else {
-        domCache.revealMeaningEl.textContent = meaning;
-      }
-    }
-    if (domCache.revealEl) domCache.revealEl.style.display = 'block';
+    this.renderRevealedAnswer(word, meaning);
 
     this.state.phase = 'next';
     if (domCache.mainBtn) {
+      domCache.mainBtn.disabled = false;
       domCache.mainBtn.textContent = (idx === sequence.length - 1) ? 'Finish to Results' : 'Next';
     }
   }
