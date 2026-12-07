@@ -18,7 +18,8 @@ const Stage7Controller = {
     stageStartScore: 0,
     isFinishing: false,
     isSecondChance: false,
-    flashTimer: null
+    flashTimer: null,
+    flashCapTimer: null
   },
 
   CONFIG: {
@@ -81,9 +82,8 @@ const Stage7Controller = {
       domCache.audioBtn.addEventListener('click', () => {
         const { sequence, idx } = this.state;
         const word = sequence && sequence[idx];
-        if (word && typeof VoiceManager !== 'undefined') {
-          VoiceManager.speak(word, { force: true });
-        }
+        const meaning = word ? this.getWordMeaning(word) : '';
+        this.speakCardContent(word, meaning, { force: true });
       });
     }
 
@@ -91,9 +91,8 @@ const Stage7Controller = {
       domCache.revealAudioBtn.addEventListener('click', () => {
         const { sequence, idx } = this.state;
         const word = sequence && sequence[idx];
-        if (word && typeof VoiceManager !== 'undefined') {
-          VoiceManager.speak(word, { force: true });
-        }
+        const meaning = word ? this.getWordMeaning(word) : '';
+        this.speakCardContent(word, meaning, { force: true });
       });
     }
   },
@@ -166,6 +165,10 @@ const Stage7Controller = {
       clearTimeout(this.state.flashTimer);
       this.state.flashTimer = null;
     }
+    if (this.state.flashCapTimer) {
+      clearTimeout(this.state.flashCapTimer);
+      this.state.flashCapTimer = null;
+    }
   },
 
   finishStage() {
@@ -214,35 +217,37 @@ const Stage7Controller = {
     return String(meaning).startsWith('Error:') ? '' : meaning;
   },
 
-  showFlashCard() {
-    // This is the magical "Flash!" moment. We bring up the flashcard, 
-    // show you the word and its meaning, and start our 5-second countdown timer!
-    // Stare at it and memorize it before it disappears!
-    const { domCache, sequence, idx } = this.state;
-
-    const word = sequence[idx];
-    const meaning = this.getWordMeaning(word);
-
-    // Auto-pronounce word as card flashes
-    if (typeof VoiceManager !== 'undefined' && word) {
-      VoiceManager.speak(word);
+  speakCardContent(word, meaning, options = {}) {
+    if (typeof VoiceManager === 'undefined' || !word) {
+      if (options.onDone) options.onDone();
+      return false;
     }
-    if (domCache.audioBtn) {
-      domCache.audioBtn.style.display = 'inline-flex';
+    const speechText = meaning ? `${word}. ${meaning}` : word;
+    if (!VoiceManager.synth || (!VoiceManager.isEnabled() && !options.force)) {
+      if (options.onDone) options.onDone();
+      return false;
     }
 
-    this.setProgress();
+    let finished = false;
+    const finishOnce = () => {
+      if (finished) return;
+      finished = true;
+      if (options.onDone) options.onDone();
+    };
 
-    if (domCache.feedbackEl) {
-      domCache.feedbackEl.textContent = '';
-      domCache.feedbackEl.className = 'nd-feedback';
-    }
+    VoiceManager.speak(speechText, {
+      force: !!options.force,
+      rate: 0.95,
+      onend: finishOnce,
+      onerror: finishOnce
+    });
+    return true;
+  },
 
-    if (domCache.revealEl) domCache.revealEl.style.display = 'none';
+  startFlashCountdown(word, meaning, { minMs, hiddenNote }) {
+    const { domCache, idx, sequence } = this.state;
+
     if (domCache.inputWrapEl) domCache.inputWrapEl.style.display = 'none';
-    if (domCache.wordInput) domCache.wordInput.value = '';
-    if (domCache.meaningInput) domCache.meaningInput.value = '';
-
     if (domCache.memoryBoxEl) {
       domCache.memoryBoxEl.style.display = 'flex';
       const formattedMeaning = (typeof window.formatScienceText === 'function')
@@ -254,31 +259,87 @@ const Stage7Controller = {
         window.renderScienceText(mEl);
       }
     }
-
+    if (domCache.audioBtn) {
+      domCache.audioBtn.style.display = 'inline-flex';
+    }
     if (domCache.mainBtn) {
       domCache.mainBtn.style.flex = '1';
       domCache.mainBtn.disabled = true;
       domCache.mainBtn.textContent = 'Memorize...';
     }
     this.state.phase = 'flash';
-
     this.clearFlashTimer();
-    this.state.flashTimer = setTimeout(() => {
-      this.state.flashTimer = null;
-      if (this.state.phase !== 'flash') return;
 
+    let minElapsed = false;
+    let speechDone = false;
+    let hidden = false;
+
+    const revealInputs = () => {
+      if (hidden || this.state.phase !== 'flash') return;
+      hidden = true;
+      this.clearFlashTimer();
+      if (typeof VoiceManager !== 'undefined') {
+        try { VoiceManager.stop(); } catch (_) {}
+      }
+      if (domCache.audioBtn) domCache.audioBtn.style.display = 'none';
       if (domCache.memoryBoxEl) {
-        domCache.memoryBoxEl.innerHTML = `<div class="nd-hidden-note">Now type the word and meaning you saw.</div>`;
+        domCache.memoryBoxEl.innerHTML = `<div class="nd-hidden-note">${hiddenNote}</div>`;
       }
       if (domCache.inputWrapEl) domCache.inputWrapEl.style.display = 'block';
       if (domCache.wordInput) domCache.wordInput.focus();
-
       if (domCache.mainBtn) {
         domCache.mainBtn.disabled = false;
         domCache.mainBtn.textContent = (idx === sequence.length - 1) ? 'Check & Finish' : 'Check';
       }
       this.state.phase = 'answer';
-    }, this.CONFIG.FLASH_MS);
+    };
+
+    const tryHide = () => {
+      if (minElapsed && speechDone) revealInputs();
+    };
+
+    const speechStarted = this.speakCardContent(word, meaning, {
+      onDone: () => {
+        speechDone = true;
+        setTimeout(tryHide, 350);
+      }
+    });
+    if (!speechStarted) speechDone = true;
+
+    this.state.flashTimer = setTimeout(() => {
+      minElapsed = true;
+      tryHide();
+    }, minMs);
+
+    // Hard safety cap in case browser speech fails to fire onend
+    const speechLen = String(word || '').length + String(meaning || '').length;
+    const maxCapMs = Math.max(minMs, Math.min(28000, speechLen * 95 + 3500));
+    this.state.flashCapTimer = setTimeout(() => {
+      revealInputs();
+    }, maxCapMs);
+  },
+
+  showFlashCard() {
+    const { domCache, sequence, idx } = this.state;
+
+    const word = sequence[idx];
+    const meaning = this.getWordMeaning(word);
+
+    this.setProgress();
+
+    if (domCache.feedbackEl) {
+      domCache.feedbackEl.textContent = '';
+      domCache.feedbackEl.className = 'nd-feedback';
+    }
+
+    if (domCache.revealEl) domCache.revealEl.style.display = 'none';
+    if (domCache.wordInput) domCache.wordInput.value = '';
+    if (domCache.meaningInput) domCache.meaningInput.value = '';
+
+    this.startFlashCountdown(word, meaning, {
+      minMs: this.CONFIG.FLASH_MS,
+      hiddenNote: 'Now type the word and meaning you saw.'
+    });
   },
 
   advanceToNextCard() {
@@ -321,6 +382,10 @@ const Stage7Controller = {
 
     if (phase === 'flash' || phase === 'answer') {
       this.clearFlashTimer();
+      if (typeof VoiceManager !== 'undefined') {
+        try { VoiceManager.stop(); } catch (_) {}
+      }
+      if (domCache.audioBtn) domCache.audioBtn.style.display = 'none';
       const word = sequence[idx];
       const meaning = this.getWordMeaning(word);
 
@@ -360,51 +425,10 @@ const Stage7Controller = {
   },
 
   triggerFlashSequence(word, meaning) {
-    const { domCache, idx, sequence } = this.state;
-
-    // Auto-pronounce word as card re-flashes
-    if (typeof VoiceManager !== 'undefined' && word) {
-      VoiceManager.speak(word);
-    }
-    if (domCache.audioBtn) {
-      domCache.audioBtn.style.display = 'inline-flex';
-    }
-
-    // Flash logic
-    if (domCache.inputWrapEl) domCache.inputWrapEl.style.display = 'none';
-    if (domCache.memoryBoxEl) {
-      domCache.memoryBoxEl.style.display = 'flex';
-      const formattedMeaning = (typeof window.formatScienceText === 'function')
-        ? window.formatScienceText(meaning)
-        : this.escapeHTML(meaning);
-      domCache.memoryBoxEl.innerHTML = `<div class="nd-word">${this.escapeHTML(word)}</div><div class="nd-meaning">${formattedMeaning}</div>`;
-      const mEl = domCache.memoryBoxEl.querySelector('.nd-meaning');
-      if (mEl && typeof window.renderScienceText === 'function') {
-        window.renderScienceText(mEl);
-      }
-    }
-    if (domCache.mainBtn) {
-      domCache.mainBtn.disabled = true;
-      domCache.mainBtn.textContent = 'Memorize...';
-    }
-    this.state.phase = 'flash';
-
-    this.clearFlashTimer();
-    this.state.flashTimer = setTimeout(() => {
-      this.state.flashTimer = null;
-      if (this.state.phase !== 'flash') return;
-
-      if (domCache.memoryBoxEl) {
-        domCache.memoryBoxEl.innerHTML = `<div class="nd-hidden-note">Try again! (Half points available)</div>`;
-      }
-      if (domCache.inputWrapEl) domCache.inputWrapEl.style.display = 'block';
-      if (domCache.wordInput) domCache.wordInput.focus();
-      if (domCache.mainBtn) {
-        domCache.mainBtn.disabled = false;
-        domCache.mainBtn.textContent = (idx === sequence.length - 1) ? 'Check & Finish' : 'Check';
-      }
-      this.state.phase = 'answer';
-    }, 2500);
+    this.startFlashCountdown(word, meaning, {
+      minMs: 2500,
+      hiddenNote: 'Try again! (Half points available)'
+    });
   },
 
   submitAnswer() {
