@@ -171,13 +171,49 @@
     }
 
     .revision-item strong {
-      display: block;
       font-size: 1.4rem;
       font-weight: 800;
       color: #1e1b4b;
-      margin-bottom: 0.4rem;
       text-transform: uppercase;
       letter-spacing: 1.5px;
+    }
+
+    .rev-word-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.6rem;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+
+    .rev-audio-btns {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .rev-voice-btn {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s ease;
+      touch-action: manipulation;
+    }
+
+    .rev-voice-btn:hover {
+      background: #e0e7ff;
+      border-color: #818cf8;
+      color: #312e81;
+      transform: translateY(-1px);
     }
 
     .revision-item p {
@@ -425,6 +461,13 @@
       .revision-item {
         padding: 1.2rem 1.4rem;
       }
+      .rev-word-header strong {
+        font-size: 1.25rem;
+      }
+      .rev-voice-btn {
+        font-size: 0.8rem;
+        padding: 0.32rem 0.72rem;
+      }
       .s2-btn-secondary {
         width: 100%;
         text-align: center;
@@ -517,6 +560,7 @@
   </main>
 
   <script src="core_dictionary.js"></script>
+  <script src="core_formula_renderer.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="core_shared_state.js"></script>
   <script src="04_stage2_word_fillin.js"></script>

@@ -84,7 +84,7 @@ const Stage2Controller = {
   },
 
   async loadMeanings() {
-    if (!this.state.meanings) this.state.meanings = this.state.gameData.meanings || {};
+    this.state.meanings = { ...(this.state.gameData.meanings || {}), ...(this.state.meanings || {}) };
     for (let w of (this.state.gameData.selectedWords || [])) {
       if (!this.state.meanings[w] || String(this.state.meanings[w]).startsWith("Error:")) {
         try {
@@ -157,19 +157,69 @@ const Stage2Controller = {
     if (domCache.revisionContainer) domCache.revisionContainer.style.display = 'block';
     if (domCache.revList) domCache.revList.innerHTML = '';
 
-    // Render each word with word DOMINANT (large, bold) above the definition
+    // Render each word with audio controls and formatted scientific definition
     let totalChars = 0;
+    const resetAllPauseBtns = () => {
+      document.querySelectorAll('.rev-pause-btn').forEach(b => { b.innerHTML = '⏸️ Pause'; });
+    };
+
     gameData.selectedWords.forEach(w => {
       const meaning = meanings[w] || 'Definition unavailable';
       totalChars += meaning.length;
 
+      const formattedDef = (typeof window.formatScienceText === 'function')
+        ? window.formatScienceText(meaning)
+        : sharedState.escapeHTML(meaning);
+
       const item = document.createElement('div');
       item.className = 'revision-item';
       item.innerHTML = `
-        <strong>${w}</strong>
-        <p>${meaning}</p>
+        <div class="rev-word-header">
+          <strong>${sharedState.escapeHTML(w)}</strong>
+          <div class="rev-audio-btns">
+            <button type="button" class="rev-voice-btn rev-pronounce-btn" title="Pronounce word">🔊 Word</button>
+            <button type="button" class="rev-voice-btn rev-pause-btn" title="Pause / Resume reading">⏸️ Pause</button>
+            <button type="button" class="rev-voice-btn rev-def-btn" title="Read meaning aloud">📖 Meaning</button>
+          </div>
+        </div>
+        <p class="revision-def-text">${formattedDef}</p>
       `;
       if (domCache.revList) domCache.revList.appendChild(item);
+
+      const pronounceBtn = item.querySelector('.rev-pronounce-btn');
+      const pauseBtn = item.querySelector('.rev-pause-btn');
+      const defBtn = item.querySelector('.rev-def-btn');
+
+      const speakText = (text, rate) => {
+        resetAllPauseBtns();
+        if (typeof VoiceManager === 'undefined') return;
+        const resetPause = () => { if (pauseBtn) pauseBtn.innerHTML = '⏸️ Pause'; };
+        const opts = { force: true, onend: resetPause, onerror: resetPause };
+        if (rate) opts.rate = rate;
+        VoiceManager.speak(text, opts);
+      };
+
+      if (pronounceBtn) {
+        pronounceBtn.addEventListener('click', () => speakText(w));
+      }
+
+      if (pauseBtn) {
+        pauseBtn.addEventListener('click', () => {
+          if (typeof VoiceManager !== 'undefined') {
+            const isPaused = VoiceManager.togglePause();
+            pauseBtn.innerHTML = isPaused ? '▶️ Resume' : '⏸️ Pause';
+          }
+        });
+      }
+
+      if (defBtn) {
+        defBtn.addEventListener('click', () => speakText(meaning, 0.95));
+      }
+
+      const pEl = item.querySelector('.revision-def-text');
+      if (pEl && typeof window.renderScienceText === 'function') {
+        window.renderScienceText(pEl);
+      }
     });
 
     // Dynamic timer: based on total characters in all definitions
@@ -178,6 +228,7 @@ const Stage2Controller = {
     const dynamicTime = Math.min(300, Math.max(45, Math.round(totalChars / 12) + 30));
 
     let timeLeft = dynamicTime;
+    if (domCache.revTimer) domCache.revTimer.textContent = this.formatTime(timeLeft);
 
     this.state.timerInt = setInterval(() => {
       if (domCache.revTimer) domCache.revTimer.textContent = this.formatTime(timeLeft);
@@ -196,6 +247,9 @@ const Stage2Controller = {
   },
 
   startTestPhase() {
+    if (typeof VoiceManager !== 'undefined') {
+      try { VoiceManager.stop(); } catch (_) {}
+    }
     const { domCache, gameData } = this.state;
     if (domCache.revisionContainer) domCache.revisionContainer.style.display = 'none';
     if (domCache.lap1Container) domCache.lap1Container.style.display = 'block';

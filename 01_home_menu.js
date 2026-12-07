@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
     playSoloBtn.addEventListener('click', () => {
       soloOverlay.classList.add('active');
     });
-    
+
     // Close when clicking outside the popup
     soloOverlay.addEventListener('click', (e) => {
       if (e.target === soloOverlay) {
@@ -117,12 +117,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const multiplayerBtn = document.getElementById('multiplayer-btn');
   const friendsOverlay = document.getElementById('friends-popup-overlay');
   const friendsContinueBtn = document.getElementById('friends-popup-continue');
-  
+
   if (playFriendsBtn && friendsOverlay) {
     playFriendsBtn.addEventListener('click', () => {
       friendsOverlay.classList.add('active');
     });
-    
+
     // Close when clicking outside the popup
     friendsOverlay.addEventListener('click', (e) => {
       if (e.target === friendsOverlay) {
