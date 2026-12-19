@@ -25,17 +25,101 @@ body {
   flex-direction: column;
   overflow-x: hidden;
   background: linear-gradient(135deg, #e0c3fc 0%, #c2e9fb 50%, #a1c4fd 100%) fixed;
-  transition: opacity 0.1s ease;
 }
 
-/* Decorative shapes, gears, and grids removed for performance */
-
-body.page-preload {
-  opacity: 0;
+/* Native Cross-Document View Transitions (instant app-like page changes) */
+@view-transition {
+  navigation: auto;
 }
 
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 140ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Keep content visible immediately on load — no blank flash freeze */
+body.page-preload,
 body.page-leave {
-  opacity: 0;
+  opacity: 1;
+}
+
+/* Universal Stage Back & Home Navigation Bar */
+.osmosis-nav-bar {
+  width: 100%;
+  max-width: 1024px;
+  margin: 0 auto;
+  padding: 0.7rem 1.25rem 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  position: relative;
+  z-index: 9500;
+  box-sizing: border-box;
+}
+
+.osmosis-nav-bar.has-fixed-hud {
+  margin-top: 3.4rem;
+  justify-content: center;
+  gap: 0.85rem;
+}
+
+.osmosis-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1rem;
+  min-height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(30, 27, 75, 0.14);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #1e1b4b;
+  font-family: var(--font-main);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  touch-action: manipulation;
+  text-decoration: none;
+}
+
+.osmosis-nav-btn:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(79, 70, 229, 0.16);
+}
+
+.osmosis-nav-btn:active {
+  transform: scale(0.96);
+}
+
+.osmosis-nav-bar.dark-theme .osmosis-nav-btn {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(255, 215, 0, 0.35);
+  color: #fef3c7;
+}
+
+.osmosis-nav-bar.dark-theme .osmosis-nav-btn:hover {
+  background: rgba(30, 41, 59, 0.92);
+  border-color: #ffd700;
+}
+
+@media (max-width: 640px) {
+  .osmosis-nav-bar {
+    padding: 0.55rem 0.9rem 0;
+  }
+  .osmosis-nav-bar.has-fixed-hud {
+    margin-top: 3.1rem;
+  }
+  .osmosis-nav-btn {
+    padding: 0.4rem 0.85rem;
+    font-size: 0.8rem;
+  }
 }
 
 .app-container {

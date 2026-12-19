@@ -96,6 +96,7 @@ const sharedState = {
 
     this.save(cleanState);
     sessionStorage.removeItem('osmosis_saved_result');
+    sessionStorage.removeItem('osmosis_stage8_state');
   },
 
   // Function: startTimer
@@ -803,6 +804,53 @@ document.addEventListener('click', (e) => {
 // =====================================================================
 // This is an assistant that talks strictly to our word library (core_dictionary.js).
 const DictionaryLogic = {
+  _loadPromise: null,
+
+  // Lazy-load 12MB core_dictionary.js only on stages that actually need missing definitions
+  ensureLoaded: function () {
+    if (typeof window === 'undefined') return Promise.resolve(false);
+    if (typeof window.STEMDictionary !== 'undefined') return Promise.resolve(true);
+    if (this._loadPromise) return this._loadPromise;
+
+    this._loadPromise = new Promise((resolve) => {
+      const existing = document.querySelector('script[src*="core_dictionary.js"]');
+      if (existing) {
+        if (typeof window.STEMDictionary !== 'undefined') return resolve(true);
+        existing.addEventListener('load', () => resolve(typeof window.STEMDictionary !== 'undefined'), { once: true });
+        existing.addEventListener('error', () => resolve(false), { once: true });
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = 'core_dictionary.js';
+      s.async = true;
+      s.onload = () => resolve(typeof window.STEMDictionary !== 'undefined');
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    });
+    return this._loadPromise;
+  },
+
+  // Ensure all selectedWords have valid definitions, lazy-loading core_dictionary.js only if needed
+  ensureMeanings: async function (gameData) {
+    if (!gameData || !Array.isArray(gameData.selectedWords)) return false;
+    if (!gameData.meanings) gameData.meanings = {};
+    const missing = gameData.selectedWords.filter(w => !gameData.meanings[w] || String(gameData.meanings[w]).startsWith('Error:'));
+    if (missing.length === 0) return true;
+
+    await this.ensureLoaded();
+    let changed = false;
+    for (const w of missing) {
+      const def = this.fetchMeaning(w);
+      if (def && !String(def).startsWith('Error:')) {
+        gameData.meanings[w] = def;
+        changed = true;
+      }
+    }
+    if (changed && typeof sharedState !== 'undefined') {
+      sharedState.save(gameData);
+    }
+    return true;
+  },
 
   // Count only A–Z letters so spaces/hyphens in dictionary entries do not inflate length.
   // Example: "a fortiori" → 9 letters, not 10 characters.
@@ -931,47 +979,141 @@ function applyOsmosisFavicon() {
 }
 
 // Function: navigateWithTransition
-// We don't want pages slamming into each other instantly. 
-// This creates a tiny half-second delay to show a beautiful fading animation
-// BEFORE we throw you into the next webpage (URL).
-window.navigateWithTransition = function navigateWithTransition(url, delayMs = 90) {
+// Instant zero-freeze navigation paired with View Transitions & Speculation Rules prerendering.
+window.navigateWithTransition = function navigateWithTransition(url) {
   if (!url) return;
   const isResults = url.includes('results');
-  const actualDelay = isResults ? 280 : delayMs;
 
-  // Pre-warm target URL immediately in memory/cache
-  if (typeof window.prefetchUrl === 'function') {
-    window.prefetchUrl(url);
+  if (typeof VoiceManager !== 'undefined') {
+    try { VoiceManager.stop(); } catch (_) {}
   }
 
+  // Fire sound non-blocking without stalling navigation
   if (typeof AudioManager !== 'undefined') {
-    AudioManager.init();
-    if (isResults) {
-      AudioManager.play('fanfare');
-    } else {
-      AudioManager.play('warp');
+    try {
+      AudioManager.init();
+      AudioManager.play(isResults ? 'fanfare' : 'warp');
+    } catch (_) {}
+  }
+
+  window.location.href = url;
+};
+
+// High-Speed Instant Page Prefetcher + Speculation Rules Prerenderer
+window.prefetchUrl = function prefetchUrl(url, prerender = false) {
+  if (!url || typeof document === 'undefined') return;
+  if (!document.querySelector(`link[rel="prefetch"][href="${url}"]`)) {
+    try {
+      const link = document.createElement('link');
+      link.rel = 'prefetch';
+      link.href = url;
+      document.head.appendChild(link);
+    } catch (_) {}
+  }
+
+  if (prerender && typeof HTMLScriptElement !== 'undefined' && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')) {
+    const ruleKey = 'spec-' + url;
+    if (!document.getElementById(ruleKey)) {
+      try {
+        const s = document.createElement('script');
+        s.id = ruleKey;
+        s.type = 'speculationrules';
+        s.textContent = JSON.stringify({
+          prerender: [{ source: 'list', urls: [url], eagerness: 'moderate' }]
+        });
+        document.head.appendChild(s);
+      } catch (_) {}
     }
   }
-  if (document.body) document.body.classList.add('page-leave');
-  setTimeout(() => {
-    window.location.href = url;
-  }, actualDelay);
 };
 
-// High-Speed Instant Page Prefetcher
-window.prefetchUrl = function prefetchUrl(url) {
-  if (!url || typeof document === 'undefined') return;
-  if (document.querySelector(`link[rel="prefetch"][href="${url}"]`)) return;
-  try {
-    const link = document.createElement('link');
-    link.rel = 'prefetch';
-    link.href = url;
-    document.head.appendChild(link);
-  } catch (_) {}
-};
+// Deterministic Back Navigation + Universal Home Rescue Bar
+function injectUniversalNavBar() {
+  if (typeof document === 'undefined' || !document.body) return;
+  if (document.getElementById('osmosis-nav-bar')) return;
 
-// Sequential Next-Stage Prefetching & Universal Touch Pre-warming
+  const currentFile = window.location.pathname.split('/').pop() || 'index.html';
+  const hiddenPages = new Set([
+    '', 'index.html', '01_home_menu.html', 'module_about.html', 'module_word_hunt.html', 'extract_pdf.html'
+  ]);
+  if (hiddenPages.has(currentFile)) return;
+
+  const prevPageMap = {
+    '02_campaign_setup.html': '01_home_menu.html',
+    '02b_personal_study_setup.html': '01_home_menu.html',
+    '03_stage1_word_selection.html': () => {
+      const d = sharedState.load();
+      return d.personalStudyMode ? '02b_personal_study_setup.html' : '02_campaign_setup.html';
+    },
+    '04_stage2_word_fillin.html': () => {
+      const d = sharedState.load();
+      return d.isStemHunt ? 'module_word_hunt.html' : '03_stage1_word_selection.html';
+    },
+    '05_stage3_flash_recall.html': '04_stage2_word_fillin.html',
+    '06_stage4_self_recall.html': '05_stage3_flash_recall.html',
+    '07_stage5_meaning_exposure.html': '06_stage4_self_recall.html',
+    '08_stage6_definition_selection.html': '07_stage5_meaning_exposure.html',
+    '08b_stage6b_meaning_dropdown.html': '08_stage6_definition_selection.html',
+    '09_stage7_meaning_fillin.html': '08b_stage6b_meaning_dropdown.html',
+    '10_stage8_hall_of_fame_intro.html': '09_stage7_meaning_fillin.html',
+    '10_stage8_recall_test.html': () => {
+      const d = sharedState.load();
+      return d.isStemHunt ? 'module_word_hunt.html' : '10_stage8_hall_of_fame_intro.html';
+    },
+    '10c_review_desk.html': '10_stage8_recall_test.html',
+    '10b_stage8_complete.html': '10_stage8_recall_test.html',
+    '11_results.html': '10b_stage8_complete.html',
+    'module_library.html': '01_home_menu.html',
+    'module_archives.html': '01_home_menu.html',
+    'module_profile.html': '01_home_menu.html',
+    'multiplayer_lobby.html': '01_home_menu.html',
+    'multiplayer_results.html': '01_home_menu.html'
+  };
+
+  const nav = document.createElement('nav');
+  nav.id = 'osmosis-nav-bar';
+  nav.className = 'osmosis-nav-bar';
+  if (document.querySelector('.scoreboard')) nav.classList.add('has-fixed-hud');
+  if (document.querySelector('.hall-background') || currentFile === '11_results.html' || currentFile === 'multiplayer_results.html') {
+    nav.classList.add('dark-theme');
+  }
+
+  nav.innerHTML = `
+    <button type="button" id="osmosis-global-back-btn" class="osmosis-nav-btn" title="Go back to previous screen">← Back</button>
+    <button type="button" id="osmosis-global-home-btn" class="osmosis-nav-btn" title="Return to Home Menu">🏠 Home</button>
+  `;
+
+  document.body.insertBefore(nav, document.body.firstChild);
+
+  const backBtn = document.getElementById('osmosis-global-back-btn');
+  const homeBtn = document.getElementById('osmosis-global-home-btn');
+
+  if (backBtn) {
+    backBtn.addEventListener('click', () => {
+      const entry = prevPageMap[currentFile];
+      const target = typeof entry === 'function' ? entry() : entry;
+      if (target) {
+        window.navigateWithTransition(target);
+      } else if (window.history.length > 1) {
+        if (typeof VoiceManager !== 'undefined') { try { VoiceManager.stop(); } catch (_) {} }
+        window.history.back();
+      } else {
+        window.navigateWithTransition('01_home_menu.html');
+      }
+    });
+  }
+
+  if (homeBtn) {
+    homeBtn.addEventListener('click', () => {
+      window.navigateWithTransition('01_home_menu.html');
+    });
+  }
+}
+
+// Sequential Next-Stage Prerendering & Universal Touch Pre-warming
 document.addEventListener('DOMContentLoaded', () => {
+  injectUniversalNavBar();
+
   const nextStageMap = {
     '01_home_menu.html': ['02_campaign_setup.html', '02b_personal_study_setup.html'],
     '02_campaign_setup.html': ['03_stage1_word_selection.html'],
@@ -983,17 +1125,20 @@ document.addEventListener('DOMContentLoaded', () => {
     '07_stage5_meaning_exposure.html': ['08_stage6_definition_selection.html', '08b_stage6b_meaning_dropdown.html'],
     '08_stage6_definition_selection.html': ['09_stage7_meaning_fillin.html'],
     '08b_stage6b_meaning_dropdown.html': ['09_stage7_meaning_fillin.html'],
-    '09_stage7_meaning_fillin.html': ['10_stage8_recall_test.html', '10b_stage8_complete.html'],
-    '10_stage8_recall_test.html': ['10b_stage8_complete.html', '11_results.html']
+    '09_stage7_meaning_fillin.html': ['10_stage8_hall_of_fame_intro.html'],
+    '10_stage8_hall_of_fame_intro.html': ['10_stage8_recall_test.html'],
+    '10_stage8_recall_test.html': ['10c_review_desk.html', '10b_stage8_complete.html'],
+    '10c_review_desk.html': ['10_stage8_recall_test.html'],
+    '10b_stage8_complete.html': ['11_results.html']
   };
 
   const currentFile = window.location.pathname.split('/').pop() || '01_home_menu.html';
   if (nextStageMap[currentFile]) {
     const runPrefetch = () => {
-      nextStageMap[currentFile].forEach(u => window.prefetchUrl(u));
+      nextStageMap[currentFile].forEach((u, i) => window.prefetchUrl(u, i === 0));
     };
-    if ('requestIdleCallback' in window) requestIdleCallback(runPrefetch, { timeout: 1200 });
-    else setTimeout(runPrefetch, 350);
+    if ('requestIdleCallback' in window) requestIdleCallback(runPrefetch, { timeout: 600 });
+    else setTimeout(runPrefetch, 120);
   }
 
   // Pre-warm on pointerenter and touchstart
@@ -1001,7 +1146,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const target = e.target && e.target.closest && e.target.closest('a[href], button[data-href], [onclick*=".html"]');
     if (target) {
       const href = target.getAttribute('href') || target.getAttribute('data-href');
-      if (href && href.endsWith('.html')) window.prefetchUrl(href);
+      if (href && href.endsWith('.html')) window.prefetchUrl(href, true);
     }
   }, { passive: true, capture: true });
 
@@ -1009,24 +1154,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const target = e.target && e.target.closest && e.target.closest('a[href], button[data-href], [onclick*=".html"]');
     if (target) {
       const href = target.getAttribute('href') || target.getAttribute('data-href');
-      if (href && href.endsWith('.html')) window.prefetchUrl(href);
+      if (href && href.endsWith('.html')) window.prefetchUrl(href, true);
     }
   }, { passive: true, capture: true });
 });
 
 // Function: setupPageTransitions
-// The opposite of the above! It handles the fade-IN animation when a new page first loads.
 function setupPageTransitions() {
   if (!document.body) return;
-  document.body.classList.add('page-preload');
-
-  // Background elements removed for maximum performance
-
-  // Background formulas removed for maximum performance
-
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => document.body.classList.remove('page-preload'));
-  });
+  document.body.classList.remove('page-preload', 'page-leave');
 }
 
 // As soon as the browser brings up the page, apply the icon and start the in-fade animation.

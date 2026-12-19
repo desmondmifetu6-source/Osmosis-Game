@@ -21,7 +21,10 @@ const revisionContainer = document.getElementById('revision-container'); // The 
 let globalTimerInt = null; // A slot for our ticking study clock
 
 // When they click 'Start' on the red curtain...
-document.getElementById('start-btn').addEventListener('click', () => {
+document.getElementById('start-btn').addEventListener('click', async () => {
+  if (typeof DictionaryLogic !== 'undefined' && typeof DictionaryLogic.ensureMeanings === 'function') {
+    await DictionaryLogic.ensureMeanings(state);
+  }
   transitionContainer.style.display = 'none'; // Rip away the curtain
   document.getElementById('current-score').textContent = state.score || 0; // Show their current score
   startRevisionPhase(); // Start studying!

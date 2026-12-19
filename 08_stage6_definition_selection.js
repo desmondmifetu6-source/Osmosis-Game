@@ -11,7 +11,7 @@ const Stage5Controller = {
     answerLocked: false
   },
 
-  init() {
+  async init() {
     if (typeof initModal === 'function') initModal();
     sharedState.startTimer();
     this.state.gameData = sharedState.load();
@@ -20,6 +20,10 @@ const Stage5Controller = {
     if (!this.state.gameData.selectedWords || this.state.gameData.selectedWords.length === 0) {
       window.location.href = 'index.html';
       return;
+    }
+
+    if (typeof DictionaryLogic !== 'undefined' && typeof DictionaryLogic.ensureMeanings === 'function') {
+      await DictionaryLogic.ensureMeanings(this.state.gameData);
     }
 
     this.cacheDOM();

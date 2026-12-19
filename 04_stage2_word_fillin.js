@@ -85,19 +85,16 @@ const Stage2Controller = {
 
   async loadMeanings() {
     this.state.meanings = { ...(this.state.gameData.meanings || {}), ...(this.state.meanings || {}) };
-    for (let w of (this.state.gameData.selectedWords || [])) {
+    this.state.gameData.meanings = this.state.meanings;
+    if (typeof DictionaryLogic !== 'undefined' && typeof DictionaryLogic.ensureMeanings === 'function') {
+      await DictionaryLogic.ensureMeanings(this.state.gameData);
+      this.state.meanings = this.state.gameData.meanings;
+    }
+    for (const w of (this.state.gameData.selectedWords || [])) {
       if (!this.state.meanings[w] || String(this.state.meanings[w]).startsWith("Error:")) {
-        try {
-          const def = typeof DictionaryLogic !== 'undefined' ? DictionaryLogic.fetchMeaning(w) : "Definition unavailable";
-          if (def && !String(def).startsWith("Error:")) {
-            this.state.meanings[w] = def;
-          }
-        } catch (e) {
-          this.state.meanings[w] = "Definition unavailable";
-        }
+        this.state.meanings[w] = "Definition unavailable";
       }
     }
-    this.state.gameData.meanings = this.state.meanings;
     sharedState.save(this.state.gameData);
   },
 

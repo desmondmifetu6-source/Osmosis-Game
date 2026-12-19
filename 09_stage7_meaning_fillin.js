@@ -101,24 +101,17 @@ const Stage7Controller = {
     });
   },
 
-  bootstrapStage() {
+  async bootstrapStage() {
     const { gameData, domCache } = this.state;
 
-    // Ensure meanings are loaded for every selected word
+    // Ensure meanings are loaded for every selected word (lazy-loads dictionary only if missing)
+    if (typeof DictionaryLogic !== 'undefined' && typeof DictionaryLogic.ensureMeanings === 'function') {
+      await DictionaryLogic.ensureMeanings(gameData);
+    }
     if (!gameData.meanings) gameData.meanings = {};
     for (const w of gameData.selectedWords) {
       if (!gameData.meanings[w] || String(gameData.meanings[w]).startsWith("Error:")) {
-        const fresh =
-          typeof DictionaryLogic !== 'undefined'
-            ? DictionaryLogic.fetchMeaning(w)
-            : (typeof STEMDictionary !== 'undefined'
-              ? (STEMDictionary.getMeaning ? STEMDictionary.getMeaning(w) : 'Definition unavailable')
-              : 'Definition unavailable');
-        if (fresh && !String(fresh).startsWith("Error:")) {
-          gameData.meanings[w] = fresh;
-        } else if (!gameData.meanings[w]) {
-          gameData.meanings[w] = 'Definition unavailable';
-        }
+        gameData.meanings[w] = 'Definition unavailable';
       }
     }
     sharedState.save(gameData);
