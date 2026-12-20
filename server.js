@@ -4,14 +4,15 @@
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
-const path = require('path');
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: "*", // Allows anyone to connect for now
-  }
+    origin: '*'
+  },
+  pingTimeout: 25000,
+  pingInterval: 10000
 });
 
 // Server build / start timestamp for real-time version checking
@@ -37,162 +38,362 @@ app.get('/api/version', (_req, res) => {
 
 // Room Data Storage (in-memory)
 const rooms = {};
-const disconnectTimers = new Map(); // key: `${roomId}:${username}` -> timeoutId
-const DISCONNECT_GRACE_MS = 25000;
+const disconnectTimers = new Map(); // key: `${roomId}:${playerKey}` -> timeoutId
+const WAITING_GRACE_MS = 30000;
+const PLAYING_GRACE_MS = 90000;
+const MAX_PLAYERS = 10;
+const MAX_WORDS = 100;
 
-function clearGraceTimer(roomId, username) {
-  const key = `${roomId}:${username}`;
+function cleanRoomId(raw) {
+  return String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+}
+
+function cleanName(raw, fallback = 'Player') {
+  const s = String(raw || '').trim().slice(0, 30);
+  return s || fallback;
+}
+
+function cleanClientId(raw) {
+  return String(raw || '').trim().slice(0, 64);
+}
+
+function getPlayerKey(player) {
+  return player.clientId || player.name || player.id;
+}
+
+function clearGraceTimer(roomId, playerKey) {
+  const key = `${roomId}:${playerKey}`;
   if (disconnectTimers.has(key)) {
     clearTimeout(disconnectTimers.get(key));
     disconnectTimers.delete(key);
   }
 }
 
+function findPlayer(room, socketId, clientId, username) {
+  if (!room) return null;
+  if (clientId) {
+    const byClient = room.players.find((p) => p.clientId && p.clientId === clientId);
+    if (byClient) return byClient;
+  }
+  const bySocket = room.players.find((p) => p.id === socketId);
+  if (bySocket) return bySocket;
+  // Legacy fallback only for clients without a clientId
+  if (!clientId && username) {
+    return room.players.find((p) => !p.clientId && p.name === username) || null;
+  }
+  return null;
+}
+
+function mergeWords(player, words) {
+  if (!Array.isArray(words) || words.length === 0) return;
+  const cleaned = [];
+  const seen = new Set();
+  for (const w of words) {
+    const s = String(w || '').trim().slice(0, 80);
+    if (s && !seen.has(s.toLowerCase())) {
+      seen.add(s.toLowerCase());
+      cleaned.push(s);
+    }
+    if (cleaned.length >= MAX_WORDS) break;
+  }
+  if (cleaned.length > 0) player.words = cleaned;
+}
+
+function mergeMeanings(player, meanings) {
+  if (!meanings || typeof meanings !== 'object' || Array.isArray(meanings)) return;
+  if (!player.meanings || typeof player.meanings !== 'object') player.meanings = {};
+  const keys = Object.keys(meanings).slice(0, MAX_WORDS);
+  for (const k of keys) {
+    const val = meanings[k];
+    if (typeof val === 'string' && val.trim() && !val.startsWith('Error:')) {
+      player.meanings[String(k).slice(0, 80)] = val.slice(0, 1200);
+    }
+  }
+}
+
+function sanitizeRoomPlayers(room) {
+  return room.players.map((p) => ({
+    id: p.id,
+    clientId: p.clientId || '',
+    name: p.name,
+    avatar: p.avatar || '🎓',
+    score: Number(p.score) || 0,
+    time: Number(p.time) || 0,
+    currentStage: Number(p.currentStage) || 0,
+    isFinished: Boolean(p.isFinished),
+    connected: Boolean(p.connected),
+    isHost: Boolean(p.clientId ? p.clientId === room.hostClientId : p.isHost),
+    words: Array.isArray(p.words) ? p.words : [],
+    meanings: p.meanings && typeof p.meanings === 'object' ? p.meanings : {}
+  }));
+}
+
 io.on('connection', (socket) => {
   console.log('A player connected:', socket.id);
-
-  // Broadcast current server version to client for instant update notification
   socket.emit('server_info', { version: SERVER_START_TIME });
 
   // 1. HOST: Create a Room
   socket.on('create_room', (data) => {
-    const roomId = String(data?.roomId || '').trim().toUpperCase();
-    const username = String(data?.username || 'Player').trim();
-    if (!roomId) return;
+    const roomId = cleanRoomId(data?.roomId);
+    const username = cleanName(data?.username, 'Host');
+    const clientId = cleanClientId(data?.clientId);
+    const avatar = String(data?.avatar || '🤓').slice(0, 8);
+    if (!roomId) {
+      socket.emit('error_message', 'Invalid room code. Please refresh and try again.');
+      return;
+    }
 
-    clearGraceTimer(roomId, username);
-    rooms[roomId] = {
-      players: [{
-        id: socket.id,
-        name: username,
-        avatar: data?.avatar || '🤓',
-        score: 0,
-        time: 0,
-        currentStage: 0,
-        isFinished: false,
-        connected: true
-      }],
-      status: 'waiting'
+    const existing = rooms[roomId];
+    if (existing && clientId && existing.hostClientId === clientId) {
+      // Idempotent reconnect by the same host
+      const hostPlayer = findPlayer(existing, socket.id, clientId, username);
+      if (hostPlayer) {
+        clearGraceTimer(roomId, getPlayerKey(hostPlayer));
+        hostPlayer.id = socket.id;
+        hostPlayer.name = username;
+        hostPlayer.avatar = avatar;
+        hostPlayer.connected = true;
+      }
+      socket.join(roomId);
+      const players = sanitizeRoomPlayers(existing);
+      socket.emit('room_created', { roomId, status: existing.status, players });
+      io.to(roomId).emit('leaderboard_update', { roomId, status: existing.status, players });
+      return;
+    }
+
+    const hostPlayer = {
+      id: socket.id,
+      clientId,
+      name: username,
+      avatar,
+      score: 0,
+      time: 0,
+      currentStage: 0,
+      isFinished: false,
+      connected: true,
+      isHost: true,
+      words: [],
+      meanings: {}
     };
+
+    rooms[roomId] = {
+      hostClientId: clientId,
+      players: [hostPlayer],
+      status: 'waiting',
+      createdAt: Date.now()
+    };
+
     socket.join(roomId);
-    socket.emit('room_created', { roomId, players: rooms[roomId].players });
-    console.log(`[ROOM CREATED] ID: ${roomId} | Host: ${username} | Socket: ${socket.id}`);
+    const players = sanitizeRoomPlayers(rooms[roomId]);
+    socket.emit('room_created', { roomId, status: 'waiting', players });
+    console.log(`[ROOM CREATED] ID: ${roomId} | Host: ${username} | Client: ${clientId || socket.id}`);
   });
 
   // 2. GUEST / RECONNECT: Join a Room
   socket.on('join_room', (data) => {
-    const roomId = String(data?.roomId || '').trim().toUpperCase();
-    const username = String(data?.username || 'Guest').trim();
-    console.log(`[JOIN ATTEMPT] ID: ${roomId} | User: ${username} | Socket: ${socket.id}`);
+    const roomId = cleanRoomId(data?.roomId);
+    const username = cleanName(data?.username, 'Guest');
+    const clientId = cleanClientId(data?.clientId);
+    const avatar = String(data?.avatar || '🤓').slice(0, 8);
+    console.log(`[JOIN ATTEMPT] ID: ${roomId} | User: ${username} | Client: ${clientId || socket.id}`);
 
     const room = rooms[roomId];
     if (!room) {
-      console.warn(`[JOIN FAILED] ID: ${roomId} not found. Active rooms:`, Object.keys(rooms));
-      socket.emit('error_message', `Room not found (${roomId}). Check the code!`);
+      socket.emit('error_message', `Room not found (${roomId || 'EMPTY'}). Check the code or ask the host to create a room.`);
       return;
     }
 
-    clearGraceTimer(roomId, username);
-
-    // Check if player is already in the room by socket ID OR by name (for MPA page transitions)
-    let player = room.players.find(p => p.id === socket.id || p.name === username);
+    let player = findPlayer(room, socket.id, clientId, username);
     const isNewPlayer = !player;
 
     if (isNewPlayer) {
-      if (room.players.length >= 10) {
-        socket.emit('error_message', "Room is full! Max 10 players.");
+      if (room.players.length >= MAX_PLAYERS) {
+        socket.emit('error_message', `Room is full. Maximum ${MAX_PLAYERS} players allowed.`);
         return;
       }
       player = {
         id: socket.id,
+        clientId,
         name: username,
-        avatar: data?.avatar || '🤓',
+        avatar,
         score: 0,
         time: 0,
-        currentStage: 1,
+        currentStage: room.status === 'playing' ? 1 : 0,
         isFinished: false,
-        connected: true
+        connected: true,
+        isHost: false,
+        words: [],
+        meanings: {}
       };
       room.players.push(player);
     } else {
+      clearGraceTimer(roomId, getPlayerKey(player));
       player.id = socket.id;
+      player.name = username;
+      player.avatar = avatar || player.avatar;
       player.connected = true;
-      if (data?.avatar) player.avatar = data.avatar;
+      if (clientId && !player.clientId) player.clientId = clientId;
     }
 
     socket.join(roomId);
+    const players = sanitizeRoomPlayers(room);
+
+    socket.emit('room_joined', { roomId, status: room.status, players });
 
     if (isNewPlayer || room.status === 'waiting') {
       io.to(roomId).emit('player_joined', {
-        players: room.players,
-        message: `${username} joined the link!`
+        roomId,
+        status: room.status,
+        players,
+        message: `${username} joined the room.`
       });
     }
 
-    // Always push latest leaderboard to everyone in the room on join/reconnect
     io.to(roomId).emit('leaderboard_update', {
-      players: room.players
+      roomId,
+      status: room.status,
+      players
     });
 
     console.log(`[JOIN SUCCESS] ID: ${roomId} | User: ${username} | Reconnect: ${!isNewPlayer}`);
   });
 
-  // 3. BATTLE: Update Score
+  // 3. BATTLE: Update Score, Stage, Words & Meanings
   socket.on('update_score', (data) => {
-    const roomId = String(data?.roomId || '').trim().toUpperCase();
+    const roomId = cleanRoomId(data?.roomId);
     const room = rooms[roomId];
     if (!room) return;
 
-    let player = room.players.find(p => p.id === socket.id);
-    if (!player && data?.username) {
-      player = room.players.find(p => p.name === data.username);
+    const clientId = cleanClientId(data?.clientId);
+    const username = cleanName(data?.username, '');
+    let player = findPlayer(room, socket.id, clientId, username);
+
+    // If a player somehow rejoined after a server restart or missed join, gracefully add them
+    if (!player && username && room.players.length < MAX_PLAYERS) {
+      player = {
+        id: socket.id,
+        clientId,
+        name: username,
+        avatar: String(data?.avatar || '🤓').slice(0, 8),
+        score: 0,
+        time: 0,
+        currentStage: 1,
+        isFinished: false,
+        connected: true,
+        isHost: false,
+        words: [],
+        meanings: {}
+      };
+      room.players.push(player);
+      socket.join(roomId);
     }
 
-    if (player) {
-      clearGraceTimer(roomId, player.name);
-      player.id = socket.id;
-      player.connected = true;
-      if (data.score !== undefined) player.score = Number(data.score) || 0;
-      if (data.time !== undefined) player.time = Number(data.time) || 0;
-      if (data.words) player.words = data.words;
-      if (data.meanings) player.meanings = data.meanings;
-      if (data.isFinished !== undefined) player.isFinished = !!data.isFinished;
-      if (data.currentStage !== undefined) player.currentStage = data.currentStage;
+    if (!player) return;
 
-      io.to(roomId).emit('leaderboard_update', {
-        players: room.players
-      });
+    clearGraceTimer(roomId, getPlayerKey(player));
+    player.id = socket.id;
+    player.connected = true;
+    if (username) player.name = username;
+    if (data?.avatar) player.avatar = String(data.avatar).slice(0, 8);
+    if (data.score !== undefined && Number.isFinite(Number(data.score))) {
+      player.score = Math.max(0, Number(data.score));
     }
+    if (data.time !== undefined && Number.isFinite(Number(data.time))) {
+      player.time = Math.max(0, Number(data.time));
+    }
+    if (data.currentStage !== undefined && Number.isFinite(Number(data.currentStage))) {
+      player.currentStage = Math.max(player.currentStage || 0, Number(data.currentStage));
+    }
+    if (data.isFinished !== undefined) {
+      player.isFinished = Boolean(player.isFinished || data.isFinished);
+    }
+    mergeWords(player, data.words);
+    mergeMeanings(player, data.meanings);
+
+    socket.join(roomId);
+    io.to(roomId).emit('leaderboard_update', {
+      roomId,
+      status: room.status,
+      players: sanitizeRoomPlayers(room)
+    });
   });
 
-  // 4. START GAME: Host starts for everyone
-  socket.on('start_game', (roomId) => {
-    const cleanRoomId = String(roomId || '').trim().toUpperCase();
-    if (rooms[cleanRoomId]) {
-      rooms[cleanRoomId].status = 'playing';
-      io.to(cleanRoomId).emit('game_started');
-      console.log(`[GAME STARTED] Room: ${cleanRoomId}`);
+  // 4. REQUEST SNAPSHOT: Explicitly fetch latest room leaderboard
+  socket.on('request_leaderboard', (data) => {
+    const roomId = cleanRoomId(typeof data === 'string' ? data : data?.roomId);
+    const room = rooms[roomId];
+    if (!room) {
+      socket.emit('leaderboard_missing', { roomId });
+      return;
     }
+    socket.join(roomId);
+    socket.emit('leaderboard_update', {
+      roomId,
+      status: room.status,
+      players: sanitizeRoomPlayers(room)
+    });
   });
 
-  // 5. EXPLICIT LEAVE: Player intentionally exits multiplayer
+  // 5. START GAME: Host starts for everyone
+  socket.on('start_game', (payload) => {
+    const roomId = cleanRoomId(typeof payload === 'string' ? payload : payload?.roomId);
+    const clientId = typeof payload === 'object' ? cleanClientId(payload?.clientId) : '';
+    const room = rooms[roomId];
+    if (!room) {
+      socket.emit('error_message', 'Room no longer exists. Please create a new room.');
+      return;
+    }
+    if (clientId && room.hostClientId && clientId !== room.hostClientId) {
+      socket.emit('error_message', 'Only the host can start the match.');
+      return;
+    }
+    if (room.players.length < 2) {
+      socket.emit('error_message', 'Wait for at least one competitor to join before starting.');
+      return;
+    }
+    room.status = 'playing';
+    room.startedAt = Date.now();
+    const players = sanitizeRoomPlayers(room);
+    io.to(roomId).emit('game_started', { roomId, players });
+    console.log(`[GAME STARTED] Room: ${roomId} | Players: ${players.length}`);
+  });
+
+  // 6. EXPLICIT LEAVE: Player intentionally exits multiplayer
   socket.on('leave_room', (data) => {
-    const roomId = String(data?.roomId || '').trim().toUpperCase();
+    const roomId = cleanRoomId(data?.roomId);
     const room = rooms[roomId];
     if (!room) return;
-    const idx = room.players.findIndex(p => p.id === socket.id || (data?.username && p.name === data.username));
+    const clientId = cleanClientId(data?.clientId);
+    const username = cleanName(data?.username, '');
+    const player = findPlayer(room, socket.id, clientId, username);
+    if (!player) return;
+
+    const idx = room.players.indexOf(player);
     if (idx !== -1) {
-      const removed = room.players.splice(idx, 1)[0];
-      clearGraceTimer(roomId, removed.name);
+      const [removed] = room.players.splice(idx, 1);
+      clearGraceTimer(roomId, getPlayerKey(removed));
       socket.leave(roomId);
+
       if (room.players.length === 0) {
         delete rooms[roomId];
       } else {
+        // Reassign host if the host left while waiting
+        if (removed.clientId && removed.clientId === room.hostClientId) {
+          room.hostClientId = room.players[0].clientId || '';
+          room.players[0].isHost = true;
+        }
+        const players = sanitizeRoomPlayers(room);
         io.to(roomId).emit('player_left', {
-          players: room.players,
+          roomId,
+          status: room.status,
+          players,
           message: `${removed.name} left the room.`
         });
-        io.to(roomId).emit('leaderboard_update', { players: room.players });
+        io.to(roomId).emit('leaderboard_update', {
+          roomId,
+          status: room.status,
+          players
+        });
       }
     }
   });
@@ -202,39 +403,53 @@ io.on('connection', (socket) => {
 
     for (const roomId of Object.keys(rooms)) {
       const room = rooms[roomId];
-      const player = room.players.find(p => p.id === socket.id);
-      if (player) {
-        player.connected = false;
-        const key = `${roomId}:${player.name}`;
-        clearGraceTimer(roomId, player.name);
+      const player = room.players.find((p) => p.id === socket.id);
+      if (!player) continue;
 
-        // Grace window preserves rooms & scores during MPA HTML page transitions
-        const timer = setTimeout(() => {
-          disconnectTimers.delete(key);
-          const activeRoom = rooms[roomId];
-          if (!activeRoom) return;
-          const idx = activeRoom.players.findIndex(p => p.name === player.name && !p.connected);
-          if (idx === -1) return;
+      player.connected = false;
+      const pKey = getPlayerKey(player);
+      clearGraceTimer(roomId, pKey);
 
-          const removedPlayer = activeRoom.players.splice(idx, 1)[0];
-          console.log(`[GRACE EXPIRED] Removed player: ${removedPlayer.name} from Room: ${roomId}`);
+      const graceMs = room.status === 'playing' ? PLAYING_GRACE_MS : WAITING_GRACE_MS;
 
-          if (activeRoom.players.length === 0) {
-            delete rooms[roomId];
-            console.log(`[ROOM DELETED] Room ${roomId} is empty.`);
-          } else {
-            io.to(roomId).emit('player_left', {
-              players: activeRoom.players,
-              message: `${removedPlayer.name} disconnected.`
-            });
-            io.to(roomId).emit('leaderboard_update', {
-              players: activeRoom.players
-            });
+      // Grace window preserves rooms & scores during MPA HTML page transitions
+      const timer = setTimeout(() => {
+        disconnectTimers.delete(`${roomId}:${pKey}`);
+        const activeRoom = rooms[roomId];
+        if (!activeRoom) return;
+        const idx = activeRoom.players.findIndex((p) => getPlayerKey(p) === pKey && !p.connected);
+        if (idx === -1) return;
+
+        // During or after gameplay, keep finished players in the results leaderboard!
+        if (activeRoom.players[idx].isFinished) return;
+
+        const [removedPlayer] = activeRoom.players.splice(idx, 1);
+        console.log(`[GRACE EXPIRED] Removed player: ${removedPlayer.name} from Room: ${roomId}`);
+
+        if (activeRoom.players.length === 0) {
+          delete rooms[roomId];
+          console.log(`[ROOM DELETED] Room ${roomId} is empty.`);
+        } else {
+          if (removedPlayer.clientId && removedPlayer.clientId === activeRoom.hostClientId) {
+            activeRoom.hostClientId = activeRoom.players[0].clientId || '';
+            activeRoom.players[0].isHost = true;
           }
-        }, DISCONNECT_GRACE_MS);
+          const players = sanitizeRoomPlayers(activeRoom);
+          io.to(roomId).emit('player_left', {
+            roomId,
+            status: activeRoom.status,
+            players,
+            message: `${removedPlayer.name} disconnected.`
+          });
+          io.to(roomId).emit('leaderboard_update', {
+            roomId,
+            status: activeRoom.status,
+            players
+          });
+        }
+      }, graceMs);
 
-        disconnectTimers.set(key, timer);
-      }
+      disconnectTimers.set(`${roomId}:${pKey}`, timer);
     }
   });
 });
@@ -243,9 +458,9 @@ const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`
   ==========================================
-  🌟 OSMOSIS STEM MULTIPLAYER IS LIVE!
-  👉 Local:   http://localhost:${PORT}
-  👉 Network: http://0.0.0.0:${PORT}
+  OSMOSIS STEM MULTIPLAYER IS LIVE
+  Local:   http://localhost:${PORT}
+  Network: http://0.0.0.0:${PORT}
   ==========================================
   `);
 });

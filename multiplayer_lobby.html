@@ -3,65 +3,188 @@
 
 <head>
   <meta charset="UTF-8">
-  <title>Osmosis - Multiplayer Lobby</title>
+  <title>Osmosis: Multiplayer Lobby</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="core_styles.css">
   <style>
-    body {
-      margin: 0;
-      padding: 0;
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .app-container {
-      width: 100%;
-      display: flex;
-      justify-content: center;
-      padding: 1rem;
+    *, *::before, *::after {
       box-sizing: border-box;
     }
 
-    .card {
-      position: relative;
-      background: rgba(255, 255, 255, 0.2) !important;
-      backdrop-filter: blur(20px) !important;
-      -webkit-backdrop-filter: blur(20px) !important;
-      border: 1px solid rgba(255, 255, 255, 0.4) !important;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
-      border-radius: 24px !important;
-      padding: 3rem 2rem !important;
-      max-width: 500px;
+    body {
+      margin: 0;
+      padding: 1.5rem 1rem 3rem;
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #271a0e;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #e7d4b8;
+      background-image:
+        linear-gradient(180deg, rgba(255, 251, 242, 0.28) 0%, rgba(244, 229, 204, 0.34) 55%, rgba(232, 210, 176, 0.48) 100%),
+        url('assets/wood_workbench_bg.jpg'),
+        linear-gradient(180deg, #eedfc7 0%, #e4cfa9 48%, #d9be94 100%);
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+
+    .osmosis-nav-bar {
+      display: none !important;
+    }
+
+    .mp-lobby-wrap {
       width: 100%;
+      max-width: 500px;
+    }
+
+    /* Liquid Glass Card sitting on the sunlit wood workbench */
+    .mp-glass-card {
+      background: linear-gradient(155deg, rgba(255, 253, 248, 0.72) 0%, rgba(255, 250, 240, 0.56) 100%);
+      backdrop-filter: blur(24px) saturate(165%);
+      -webkit-backdrop-filter: blur(24px) saturate(165%);
+      border: 1.5px solid rgba(255, 255, 255, 0.68);
+      border-radius: 26px;
+      padding: 2.2rem 1.8rem 1.8rem;
+      box-shadow:
+        0 24px 60px rgba(58, 36, 14, 0.18),
+        0 4px 12px rgba(58, 36, 14, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
       text-align: center;
     }
 
-    .lobby-header {
-      margin-bottom: 2rem;
+    .mp-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: #17345e;
+      margin: 0 0 0.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .mp-subtitle {
+      font-size: 0.9rem;
+      color: #664c34;
+      margin: 0 0 1.25rem;
+      font-weight: 500;
+    }
+
+    .mp-conn-pill {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.26rem 0.8rem;
+      border-radius: 999px;
+      border: 1px solid rgba(110, 74, 38, 0.2);
+      background: rgba(255, 255, 255, 0.72);
+      color: #664c34;
+      margin-bottom: 1.4rem;
+    }
+
+    .mp-conn-pill.ok {
+      color: #166534;
+      border-color: rgba(22, 101, 52, 0.28);
+      background: rgba(240, 253, 244, 0.82);
+    }
+
+    .mp-conn-pill.err {
+      color: #991b1b;
+      border-color: rgba(153, 27, 27, 0.28);
+      background: rgba(254, 242, 242, 0.88);
+    }
+
+    .mode-toggle {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.3rem;
+      background: rgba(110, 74, 38, 0.09);
+      border: 1px solid rgba(110, 74, 38, 0.14);
+      border-radius: 14px;
+      margin-bottom: 1.6rem;
+    }
+
+    .mode-btn {
+      flex: 1;
+      padding: 0.7rem 0.9rem;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #5c432b;
+      transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .mode-btn.active {
+      background: #17345e;
+      color: #fffdf7;
+      box-shadow: 0 4px 12px rgba(23, 52, 94, 0.24);
+    }
+
+    .mp-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #664c34;
+      margin: 0 0 0.4rem;
     }
 
     .room-code-display {
-      font-size: 2.8rem;
+      font-family: 'Courier New', monospace;
+      font-size: clamp(2rem, 8vw, 2.7rem);
+      font-weight: 800;
+      letter-spacing: 7px;
+      color: #17345e;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(23, 52, 94, 0.16);
+      border-radius: 16px;
+      padding: 0.7rem 1rem 0.7rem 1.25rem;
+      margin: 0.4rem 0 0.85rem;
+      user-select: all;
+    }
+
+    .mp-input {
+      width: 100%;
+      font-family: 'Courier New', monospace;
+      font-size: 1.5rem;
       font-weight: 800;
       letter-spacing: 6px;
-      color: var(--accent-primary);
-      margin: 1.5rem 0;
-      font-family: 'Courier New', monospace;
-      text-shadow: 0 2px 10px rgba(79, 70, 229, 0.2);
+      text-align: center;
+      text-transform: uppercase;
+      padding: 0.85rem 1rem;
+      border-radius: 14px;
+      border: 1.5px solid rgba(110, 74, 38, 0.25);
+      background: rgba(255, 255, 255, 0.82);
+      color: #17345e;
+      margin: 0.5rem 0 1rem;
+      outline: none;
+    }
+
+    .mp-input:focus {
+      border-color: #17345e;
+      background: #ffffff;
+    }
+
+    .mp-hint {
+      font-size: 0.83rem;
+      color: #664c34;
+      margin: 0 0 1.2rem;
     }
 
     .player-list {
-      background: rgba(255, 255, 255, 0.3);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid rgba(110, 74, 38, 0.14);
       border-radius: 16px;
-      padding: 1rem;
-      margin: 1.5rem 0;
+      padding: 0.4rem 0.85rem;
+      margin: 1rem 0 1.3rem;
       text-align: left;
-      max-height: 300px;
+      max-height: 240px;
       overflow-y: auto;
     }
 
@@ -69,8 +192,9 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 0.75rem;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+      gap: 0.75rem;
+      padding: 0.68rem 0.2rem;
+      border-bottom: 1px solid rgba(110, 74, 38, 0.1);
     }
 
     .player-entry:last-child {
@@ -78,119 +202,148 @@
     }
 
     .player-name {
-      font-weight: 600;
-      color: var(--text-main);
+      font-weight: 700;
+      color: #271a0e;
+      font-size: 0.92rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .player-status {
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      color: var(--accent-primary);
+      font-size: 0.72rem;
       font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #17345e;
+      flex-shrink: 0;
     }
 
-    .mode-toggle {
-      display: flex;
-      gap: 1rem;
-      margin-bottom: 2rem;
+    .player-status.offline {
+      color: #9a3412;
     }
 
-    .mode-btn {
-      flex: 1;
-      padding: 1rem;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.4);
-      background: rgba(255, 255, 255, 0.2);
-      backdrop-filter: blur(5px);
+    .mp-btn {
+      width: 100%;
+      padding: 0.88rem 1.2rem;
+      border-radius: 14px;
+      border: 1.5px solid rgba(110, 74, 38, 0.2);
+      background: rgba(255, 255, 255, 0.82);
+      color: #17345e;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 800;
       cursor: pointer;
-      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-      font-weight: 600;
-      color: var(--text-main);
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+      margin-bottom: 0.65rem;
     }
 
-    .mode-btn:hover {
-      transform: translateY(-2px);
-      background: rgba(255, 255, 255, 0.4);
+    .mp-btn:hover:not(:disabled) {
+      background: #ffffff;
+      border-color: #b87e12;
+      transform: translateY(-1px);
     }
 
-    .mode-btn.active {
-      background: var(--accent-primary);
-      color: #fff;
-      border-color: var(--accent-primary);
-      box-shadow: 0 4px 15px rgba(79, 70, 229, 0.3);
+    .mp-btn.primary {
+      background: #17345e;
+      border-color: #17345e;
+      color: #fffdf7;
+      box-shadow: 0 8px 20px rgba(23, 52, 94, 0.24);
+    }
+
+    .mp-btn.primary:hover:not(:disabled) {
+      background: #1e4276;
+    }
+
+    .mp-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .mp-btn.ghost {
+      background: transparent;
+      border-color: transparent;
+      color: #5c432b;
+      margin-bottom: 0;
+      margin-top: 0.2rem;
+    }
+
+    .mp-btn.ghost:hover {
+      background: rgba(110, 74, 38, 0.08);
+      border-color: transparent;
+    }
+
+    .mp-joined-banner {
+      background: rgba(240, 253, 244, 0.86);
+      color: #166534;
+      border: 1px solid rgba(22, 101, 52, 0.25);
+      border-radius: 12px;
+      padding: 0.7rem 0.9rem;
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin-bottom: 0.85rem;
     }
 
     #join-section {
       display: none;
     }
-
-    input {
-      background: rgba(255, 255, 255, 0.5) !important;
-      border: 1px solid rgba(255, 255, 255, 0.6) !important;
-      backdrop-filter: blur(5px);
-    }
   </style>
 </head>
 
 <body>
-  <div class="app-container">
-    <div class="card">
-      <div class="lobby-header">
-        <h1 class="logo" style="font-size: 1.6rem; letter-spacing: 1px;">MULTIPLAYER</h1>
-        <p style="color: var(--text-secondary);">play with competitors</p>
-      </div>
+  <div class="mp-lobby-wrap">
+    <div class="mp-glass-card">
+      <h1 class="mp-title">Multiplayer</h1>
+      <p class="mp-subtitle">Play live with friends and classmates</p>
+      <div id="mp-conn-pill" class="mp-conn-pill">Connecting to server...</div>
 
-      <div class="mode-toggle">
-        <button id="mode-host" class="mode-btn active">Host Game</button>
-        <button id="mode-join" class="mode-btn">Join Game</button>
+      <div class="mode-toggle" role="tablist">
+        <button id="mode-host" type="button" class="mode-btn active">Host Game</button>
+        <button id="mode-join" type="button" class="mode-btn">Join Game</button>
       </div>
 
       <!-- HOST SECTION -->
       <div id="host-section">
-        <h3>Room Code</h3>
+        <div class="mp-label">Room Code</div>
         <div class="room-code-display" id="room-id">------</div>
-        <button id="copy-invite-btn" type="button" class="classic-btn outline" style="margin-bottom: 0.75rem; padding: 0.65rem 1rem; font-size: 0.9rem;">🔗 Copy Challenge Link</button>
-        <p id="invite-status" style="font-size: 0.85rem; margin-bottom: 1rem; color: var(--text-secondary);">Share this code or link with your friends.</p>
+        <button id="copy-invite-btn" type="button" class="mp-btn">Copy Invite Link</button>
+        <p id="invite-status" class="mp-hint">Share this code or link with your competitors.</p>
 
-        <div class="player-list">
+        <div class="player-list" id="host-player-list">
           <div class="player-entry">
             <span class="player-name" id="host-player-name">You</span>
             <span class="player-status">Host</span>
           </div>
           <div id="extra-players">
-            <p style="text-align: center; color: var(--text-secondary); font-size: 0.85rem; padding: 1rem;">Waiting for
-              players...</p>
+            <p style="text-align:center; color:#664c34; font-size:0.84rem; padding:0.75rem 0; margin:0;">Waiting for players to join...</p>
           </div>
         </div>
 
-        <button id="start-multi-btn" class="classic-btn primary" disabled>Awaiting Connections...</button>
+        <button id="start-multi-btn" type="button" class="mp-btn primary" disabled>Waiting for players...</button>
       </div>
 
       <!-- JOIN SECTION -->
       <div id="join-section">
-        <h3>Enter Code</h3>
-        <input type="text" id="join-code-input" placeholder="000000" maxlength="6" style="text-transform: uppercase;">
-        <button id="confirm-join-btn" class="classic-btn primary">Establish Link</button>
-        
-        <div id="guest-status-container" style="display: none; margin-top: 1.5rem;">
-          <div style="background: rgba(76, 175, 80, 0.2); color: #4caf50; padding: 0.8rem; border-radius: 12px; border: 1px solid #4caf50; font-weight: bold; margin-bottom: 1rem;">
-            ✓ Connection Successful
-          </div>
-          <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Waiting for Host to start...</p>
-          <div class="player-list" id="guest-player-list" style="margin-top: 0.5rem; max-height: 150px;">
-            <!-- Guest sees other players here -->
-          </div>
+        <div class="mp-label">Enter 6-Character Room Code</div>
+        <input type="text" id="join-code-input" class="mp-input" placeholder="ABC123" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button id="confirm-join-btn" type="button" class="mp-btn primary">Join Room</button>
+
+        <div id="guest-status-container" style="display: none; margin-top: 0.75rem;">
+          <div class="mp-joined-banner" id="guest-joined-banner">Connected to room</div>
+          <p class="mp-hint" style="margin-bottom: 0.5rem;">Waiting for the host to start the match...</p>
+          <div class="player-list" id="guest-player-list" style="margin-top: 0.4rem;"></div>
+          <button id="guest-leave-btn" type="button" class="mp-btn">Leave Room</button>
         </div>
       </div>
 
-      <button onclick="window.location.href='01_home_menu.html'" class="classic-btn outline">Back to Menu</button>
+      <button id="mp-back-menu-btn" type="button" class="mp-btn ghost">← Back to Menu</button>
     </div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="core_shared_state.js"></script>
   <script src="multiplayer_lobby.js"></script>
-
   <script src="micro_animations.js" defer></script>
 </body>
 

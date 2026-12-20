@@ -61,7 +61,8 @@ const sharedState = {
   // Function: clearGameSession
   // Wipes all game-specific progress (score, timers, word pools) from sessionStorage.
   // By default, preserves user profile information (username and avatar) so they stay logged in.
-  clearGameSession: function (keepUserAndAvatar = true) {
+  // Clears stale multiplayer flags unless keepMultiplayer is explicitly true.
+  clearGameSession: function (keepUserAndAvatar = true, keepMultiplayer = false) {
     let username = '';
     let avatar = '🤓';
     let multiplayerMode = false;
@@ -70,9 +71,11 @@ const sharedState = {
     if (keepUserAndAvatar) {
       const state = this.load();
       username = state.username || localStorage.getItem('osmosis_user') || '';
-      avatar = state.avatar || '🤓';
-      multiplayerMode = state.multiplayerMode || false;
-      currentRoomId = state.currentRoomId || null;
+      avatar = state.avatar || localStorage.getItem('osmosis_avatar') || '🤓';
+      if (keepMultiplayer) {
+        multiplayerMode = state.multiplayerMode || false;
+        currentRoomId = state.currentRoomId || null;
+      }
     }
 
     const cleanState = {
@@ -97,6 +100,9 @@ const sharedState = {
     this.save(cleanState);
     sessionStorage.removeItem('osmosis_saved_result');
     sessionStorage.removeItem('osmosis_stage8_state');
+    if (!keepMultiplayer) {
+      sessionStorage.removeItem('mp_final_results');
+    }
   },
 
   // Function: startTimer
@@ -182,6 +188,34 @@ const sharedState = {
     }[tag] || tag));
   },
 
+  getClientId: function () {
+    try {
+      let id = sessionStorage.getItem('osmosis_client_id');
+      if (!id) {
+        id = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
+          ? crypto.randomUUID()
+          : `c-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+        sessionStorage.setItem('osmosis_client_id', id);
+      }
+      return id;
+    } catch (_) {
+      return '';
+    }
+  },
+
+  getCurrentStageNumber: function () {
+    const f = (window.location.pathname.split('/').pop() || '').toLowerCase();
+    if (f.includes('02_campaign_setup') || f.includes('03_stage1')) return 1;
+    if (f.includes('04_stage2')) return 2;
+    if (f.includes('05_stage3')) return 3;
+    if (f.includes('06_stage4')) return 4;
+    if (f.includes('07_stage5')) return 5;
+    if (f.includes('08_stage6') || f.includes('08b_stage6b')) return 6;
+    if (f.includes('09_stage7')) return 7;
+    if (f.includes('10_stage8') || f.includes('10b_stage8') || f.includes('results')) return 8;
+    return 1;
+  },
+
   syncScore: function () {
     const state = this.load();
     if (state.multiplayerMode && state.currentRoomId) {
@@ -190,55 +224,102 @@ const sharedState = {
   },
 
   reportScoreToServer: function (roomId, score) {
-    if (typeof io !== 'undefined') {
-      const state = this.load();
-      if (!this.socket) {
-        this.socket = io();
-      }
-      this.socket.off('leaderboard_update');
-      this.socket.on('leaderboard_update', (data) => this.renderLeaderboard(data.players));
-
-      this.socket.emit('update_score', {
-        roomId: roomId,
-        score: score,
-        username: localStorage.getItem('osmosis_user') || 'Guest',
-        time: state.totalTime || 0
-      });
+    if (typeof io === 'undefined' || !roomId) return;
+    const state = this.load();
+    if (!this.socket) {
+      this.socket = io();
     }
+    this.socket.off('leaderboard_update');
+    this.socket.on('leaderboard_update', (data) => {
+      if (data && Array.isArray(data.players)) this.renderLeaderboard(data.players);
+    });
+
+    const elapsed = (state.totalTime || 0) + (state.startTime ? Math.max(0, Date.now() - state.startTime) : 0);
+    const isResults = window.location.pathname.includes('results.html') || window.location.pathname.includes('10b_stage8_complete');
+
+    this.socket.emit('update_score', {
+      roomId: roomId,
+      clientId: this.getClientId(),
+      score: Number(score) || 0,
+      username: state.username || localStorage.getItem('osmosis_user') || 'Guest',
+      avatar: state.avatar || localStorage.getItem('osmosis_avatar') || '🤓',
+      time: elapsed,
+      words: Array.isArray(state.selectedWords) ? state.selectedWords : [],
+      meanings: (state.meanings && typeof state.meanings === 'object') ? state.meanings : {},
+      currentStage: this.getCurrentStageNumber(),
+      isFinished: isResults
+    });
+  },
+
+  leaveMultiplayerRoom: function () {
+    const state = this.load();
+    if (state.currentRoomId && this.socket) {
+      try {
+        this.socket.emit('leave_room', {
+          roomId: state.currentRoomId,
+          clientId: this.getClientId(),
+          username: state.username || localStorage.getItem('osmosis_user') || 'Guest'
+        });
+      } catch (_) {}
+    }
+    state.multiplayerMode = false;
+    state.currentRoomId = null;
+    this.save(state);
+    const el = document.getElementById('mp-leaderboard');
+    if (el) el.remove();
   },
 
   initMultiplayer: function () {
+    const path = (window.location.pathname || '').toLowerCase();
+    // Dedicated lobby and results pages manage their own sockets cleanly
+    if (path.includes('multiplayer_lobby') || path.includes('multiplayer_results')) return;
+
     const state = this.load();
-    if (state.multiplayerMode && state.currentRoomId && typeof io !== 'undefined') {
-      if (!this.socket) {
-        this.socket = io();
-      }
+    if (!(state.multiplayerMode && state.currentRoomId && typeof io !== 'undefined')) return;
 
-      // Re-join the room so server knows this socket is active in this room
-      this.socket.emit('join_room', {
-        roomId: state.currentRoomId,
-        username: localStorage.getItem('osmosis_user') || 'Guest',
-        avatar: state.avatar || '🤓'
-      });
-
-      // Listen for leaderboard updates from other players
-      this.socket.off('leaderboard_update');
-      this.socket.on('leaderboard_update', (data) => {
-        this.renderLeaderboard(data.players);
-      });
-
-      // Listen for game end or other events
-      this.socket.off('error_message');
-      this.socket.on('error_message', (msg) => console.error("MP Error:", msg));
+    if (!this.socket) {
+      this.socket = io();
     }
+
+    const joinAndSync = () => {
+      const latest = this.load();
+      if (!(latest.multiplayerMode && latest.currentRoomId)) return;
+      this.socket.emit('join_room', {
+        roomId: latest.currentRoomId,
+        clientId: this.getClientId(),
+        username: latest.username || localStorage.getItem('osmosis_user') || 'Guest',
+        avatar: latest.avatar || localStorage.getItem('osmosis_avatar') || '🤓'
+      });
+      this.reportScoreToServer(latest.currentRoomId, latest.score || 0);
+    };
+
+    this.socket.off('leaderboard_update');
+    this.socket.on('leaderboard_update', (data) => {
+      if (data && Array.isArray(data.players)) this.renderLeaderboard(data.players);
+    });
+
+    this.socket.off('player_left');
+    this.socket.on('player_left', (data) => {
+      if (data && Array.isArray(data.players)) this.renderLeaderboard(data.players);
+    });
+
+    this.socket.off('connect', this._mpReconnectHandler);
+    this._mpReconnectHandler = joinAndSync;
+    this.socket.on('connect', this._mpReconnectHandler);
+
+    if (this.socket.connected) joinAndSync();
+
+    this.socket.off('error_message');
+    this.socket.on('error_message', (msg) => console.warn('MP Notice:', msg));
   },
 
   renderLeaderboard: function (players) {
-    // We don't want the floating scoreboard on the results page or the home menu
+    if (!Array.isArray(players)) return;
     const isResultsPage = window.location.pathname.includes('results.html');
     const isHome = window.location.pathname.includes('home_menu.html') || window.location.pathname.endsWith('/');
+    const isLobby = window.location.pathname.includes('multiplayer_lobby');
 
-    if (isResultsPage || isHome) {
+    if (isResultsPage || isHome || isLobby) {
       const existing = document.getElementById('mp-leaderboard');
       if (existing) existing.remove();
       return;
@@ -248,33 +329,48 @@ const sharedState = {
     if (!el) {
       el = document.createElement('div');
       el.id = 'mp-leaderboard';
-      el.style.cssText = `
-        position: fixed; top: 1.5rem; left: 1.5rem; 
-        background: rgba(255,255,255,0.7); backdrop-filter: blur(12px);
-        padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.5);
-        box-shadow: 0 10px 25px rgba(0,0,0,0.15); z-index: 9998;
-        min-width: 140px; font-family: var(--font-main); pointer-events: none;
-      `;
+      el.style.cssText = [
+        'position:fixed',
+        'top:3.8rem',
+        'left:1rem',
+        'background:rgba(255,252,246,0.82)',
+        'backdrop-filter:blur(16px)',
+        '-webkit-backdrop-filter:blur(16px)',
+        'padding:10px 14px',
+        'border-radius:14px',
+        'border:1px solid rgba(110,74,38,0.2)',
+        'box-shadow:0 8px 24px rgba(58,36,14,0.14)',
+        'z-index:9400',
+        'min-width:155px',
+        'max-width:210px',
+        'font-family:var(--font-main, Inter, sans-serif)',
+        'pointer-events:none',
+        'color:#271a0e'
+      ].join(';');
       document.body.appendChild(el);
     }
 
-    // Sort players by score
-    const sorted = [...players].sort((a, b) => (b.score || 0) - (a.score || 0));
+    const myClientId = this.getClientId();
+    const myName = this.load().username || localStorage.getItem('osmosis_user') || '';
+    const sorted = [...players].sort((a, b) => {
+      const ds = (b.score || 0) - (a.score || 0);
+      return ds !== 0 ? ds : (a.time || 0) - (b.time || 0);
+    });
 
-    el.innerHTML = `<h4 style="margin:0 0 8px 0; font-size: 0.6rem; font-weight: 800; letter-spacing:0.5px; color: var(--text-secondary); border-bottom: 1px solid rgba(0,0,0,0.05); padding-bottom: 4px; opacity: 0.7;">Score board</h4>`;
+    el.innerHTML = `<div style="margin:0 0 6px 0; font-size:0.65rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:#664c34; border-bottom:1px solid rgba(110,74,38,0.14); padding-bottom:4px;">Live Standings</div>`;
     sorted.forEach((p, i) => {
-      const isMe = p.name === localStorage.getItem('osmosis_user');
+      const isMe = p.clientId ? p.clientId === myClientId : p.name === myName;
       const div = document.createElement('div');
       div.style.cssText = `
-        display: flex; justify-content: space-between; align-items: center;
-        margin-bottom: 4px; font-size: 0.75rem;
-        ${isMe ? 'color: var(--accent-primary); font-weight: 700;' : ''}
+        display:flex; justify-content:space-between; align-items:center; gap:8px;
+        margin-bottom:3px; font-size:0.78rem;
+        ${isMe ? 'color:#17345e; font-weight:800;' : 'color:#4a3522; font-weight:600;'}
       `;
       const escapedAvatar = this.escapeHTML(p.avatar || '🤓');
       const escapedName = this.escapeHTML(p.name || 'Guest');
       div.innerHTML = `
-        <span>${i + 1}. ${escapedAvatar} ${escapedName}</span>
-        <span style="font-family: monospace; font-weight: 800;">${Number(p.score) || 0}</span>
+        <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${i + 1}. ${escapedAvatar} ${escapedName}</span>
+        <span style="font-variant-numeric:tabular-nums; font-weight:800;">${Number(p.score) || 0}</span>
       `;
       el.appendChild(div);
     });
