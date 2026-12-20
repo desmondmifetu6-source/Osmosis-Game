@@ -14,7 +14,9 @@
        STAGE 8 — Final Recall Test (Freed from the Box)
        ============================================================ */
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body.stage8-page {
       background: linear-gradient(145deg, #dde3f8 0%, #ede5f8 45%, #d6eaf8 100%) !important;
@@ -361,10 +363,12 @@
         padding: 0.85rem 1rem 0;
         gap: 0.6rem 0;
       }
+
       .s8-badge {
         font-size: 0.85rem;
         padding: 0.42rem 0.95rem;
       }
+
       .s8-topbar-center {
         order: 3;
         width: 100%;
@@ -372,51 +376,64 @@
         justify-content: center;
         gap: 0;
       }
+
       .s8-title {
         font-size: 0.95rem;
         text-align: center;
       }
+
       .s8-divider {
         display: none;
       }
+
       .s8-stage {
         padding: 1rem 1rem 2rem;
         gap: 1.1rem;
       }
+
       .nd-memory-box {
         padding: 2rem 1.4rem;
         border-radius: 20px;
         min-height: 180px;
       }
+
       .nd-word {
         font-size: 2rem;
         letter-spacing: 2px;
       }
+
       .nd-meaning {
         font-size: 1.25rem;
         line-height: 1.95;
       }
+
       .nd-input-group input {
         font-size: 1.15rem;
         padding: 0.95rem 1.2rem;
       }
+
       .nd-input-group textarea {
         font-size: 1.1rem;
         padding: 1rem 1.2rem;
       }
+
       .nd-reveal {
         padding: 1.5rem 1.2rem;
       }
+
       .nd-reveal strong {
         font-size: 1.3rem;
       }
+
       .nd-reveal p {
         font-size: 1.1rem;
       }
+
       .s8-actions {
         flex-direction: column;
         gap: 0.75rem;
       }
+
       .s8-btn {
         width: 100%;
         padding: 1rem 1.2rem;
@@ -428,14 +445,17 @@
       .s8-topbar {
         padding: 0.75rem 0.6rem 0;
       }
+
       .s8-badge {
         font-size: 0.78rem;
         padding: 0.38rem 0.7rem;
       }
+
       .s8-title {
         font-size: 0.85rem;
       }
     }
+
     .s8-voice-btn {
       background: rgba(79, 70, 229, 0.1);
       border: 1.5px solid rgba(79, 70, 229, 0.35);
@@ -451,17 +471,21 @@
       transition: all 0.2s ease;
       touch-action: manipulation;
     }
+
     .s8-voice-btn:hover {
       background: var(--accent-primary, #4F46E5);
       color: #ffffff;
       transform: translateY(-1px);
     }
+
     .s8-voice-btn:active {
       transform: scale(0.96);
     }
 
     /* ── Help Desk Lightbulb Trigger ─────────────────────────── */
     .s8-help-btn {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 1.5px solid #f59e0b;
       background: #fef3c7;
       border: 1.5px solid #d97706;
       color: #92400e;
@@ -474,31 +498,66 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      box-shadow: 0 3px 10px rgba(245, 158, 11, 0.22);
+      transition: all 0.2s ease;
       transition: background 0.16s ease, border-color 0.16s ease;
       touch-action: manipulation;
       white-space: nowrap;
     }
+
     .s8-help-btn:hover:not(:disabled) {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      border-color: #d97706;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(245, 158, 11, 0.34);
       background: #fde68a;
       border-color: #b45309;
     }
+
+    .s8-help-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
     .s8-help-btn:disabled {
       background: rgba(241, 245, 249, 0.9);
       border-color: #cbd5e1;
       color: #94a3b8;
+      box-shadow: none;
       cursor: not-allowed;
     }
+
     .s8-help-btn.active-hint {
+      background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
       background: #e0e7ff;
       border-color: #6366f1;
       color: #3730a3;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.22);
     }
+
     .s8-bulb-icon {
       width: 17px;
       height: 17px;
       flex-shrink: 0;
       display: block;
     }
+
+    .s8-help-btn:not(:disabled):not(.active-hint) .s8-bulb-icon {
+      filter: drop-shadow(0 0 4px rgba(245, 158, 11, 0.65));
+      animation: s8BulbGlow 2.4s ease-in-out infinite;
+    }
+
+    @keyframes s8BulbGlow {
+
+      0%,
+      100% {
+        filter: drop-shadow(0 0 3px rgba(245, 158, 11, 0.45));
+      }
+
+      50% {
+        filter: drop-shadow(0 0 7px rgba(245, 158, 11, 0.9));
+      }
+    }
+
     .s8-help-count {
       background: #d97706;
       color: #ffffff;
@@ -508,9 +567,11 @@
       border-radius: 999px;
       line-height: 1.3;
     }
+
     .s8-help-btn.active-hint .s8-help-count {
       background: #4f46e5;
     }
+
     .s8-help-btn:disabled .s8-help-count {
       background: #94a3b8;
     }
@@ -529,13 +590,21 @@
       padding: 1rem;
       animation: s8HelpFadeIn 0.2s ease;
     }
+
     .s8-help-overlay.open {
       display: flex;
     }
+
     @keyframes s8HelpFadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
     }
+
     .s8-help-card {
       width: 100%;
       max-width: 520px;
@@ -551,21 +620,32 @@
       max-height: 90vh;
       overflow-y: auto;
     }
+
     @keyframes s8HelpPopIn {
-      from { opacity: 0; transform: translateY(18px) scale(0.96); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.96);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
     }
+
     .s8-help-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
     }
+
     .s8-help-title-wrap {
       display: flex;
       align-items: center;
       gap: 0.75rem;
     }
+
     .s8-help-icon-circle {
       width: 46px;
       height: 46px;
@@ -579,10 +659,12 @@
       flex-shrink: 0;
       box-shadow: 0 6px 16px rgba(245, 158, 11, 0.25);
     }
+
     .s8-help-icon-circle svg {
       width: 24px;
       height: 24px;
     }
+
     .s8-help-heading {
       margin: 0;
       font-size: 1.25rem;
@@ -590,12 +672,14 @@
       color: #1e1b4b;
       letter-spacing: -0.2px;
     }
+
     .s8-help-sub {
       margin: 0.15rem 0 0;
       font-size: 0.84rem;
       font-weight: 600;
       color: #64748b;
     }
+
     .s8-help-close {
       width: 36px;
       height: 36px;
@@ -612,16 +696,19 @@
       flex-shrink: 0;
       transition: all 0.15s ease;
     }
+
     .s8-help-close:hover {
       background: #e2e8f0;
       color: #0f172a;
     }
+
     .s8-help-section {
       background: #f8fafc;
       border: 1.5px solid #e2e8f0;
       border-radius: 18px;
       padding: 1rem 1.15rem;
     }
+
     .s8-help-label {
       font-size: 0.72rem;
       font-weight: 800;
@@ -633,6 +720,7 @@
       justify-content: space-between;
       align-items: center;
     }
+
     .s8-help-full-word {
       font-size: clamp(1.5rem, 3.8vw, 2.2rem);
       font-weight: 800;
@@ -643,6 +731,7 @@
       line-height: 1.2;
       word-break: break-word;
     }
+
     .s8-help-full-meaning {
       font-size: 1.12rem;
       line-height: 1.8;
@@ -650,11 +739,13 @@
       margin: 0;
       word-break: break-word;
     }
+
     .s8-help-actions {
       display: flex;
       flex-wrap: wrap;
       gap: 0.6rem;
     }
+
     .s8-help-action-btn {
       flex: 1;
       min-width: 130px;
@@ -673,24 +764,29 @@
       gap: 6px;
       transition: all 0.16s ease;
     }
+
     .s8-help-action-btn:hover:not(:disabled) {
       background: #e0e7ff;
       border-color: #818cf8;
       transform: translateY(-1px);
     }
+
     .s8-help-action-btn:disabled {
       opacity: 0.55;
       cursor: not-allowed;
     }
+
     .s8-help-action-btn.peek {
       background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
       border-color: #d97706;
       color: #ffffff;
     }
+
     .s8-help-action-btn.peek:hover:not(:disabled) {
       filter: brightness(1.06);
       background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
     }
+
     .s8-help-footer-btn {
       width: 100%;
       padding: 0.85rem 1.2rem;
@@ -706,9 +802,31 @@
       box-shadow: 0 6px 18px rgba(79, 70, 229, 0.28);
       transition: all 0.16s ease;
     }
+
     .s8-help-footer-btn:hover {
       filter: brightness(1.07);
       transform: translateY(-1px);
+    }
+
+    .s8-help-meters {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .s8-help-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      display: inline-block;
+    }
+
+    .s8-help-dot.full {
+      background: #f59e0b;
+      border-color: #d97706;
+      box-shadow: 0 0 6px rgba(245, 158, 11, 0.55);
     }
 
     @media (max-width: 640px) {
@@ -716,14 +834,17 @@
         flex-wrap: wrap;
         gap: 0.65rem;
       }
+
       .s8-help-card {
         padding: 1.3rem 1.2rem 1.2rem;
         border-radius: 22px;
       }
+
       .s8-help-word-mask {
         font-size: 1.25rem;
         letter-spacing: 0.12em;
       }
+
       .s8-help-btn {
         font-size: 0.78rem;
         padding: 0.32rem 0.68rem 0.32rem 0.55rem;
@@ -761,12 +882,16 @@
         <span class="s8-meta-sub">Cognitive Consolidation Stage</span>
       </div>
       <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end;">
-        <button type="button" id="nd-audio-btn" class="s8-voice-btn" title="Read word and definition aloud" style="display: none;">🔊 Read Aloud</button>
-        <button type="button" id="nd-help-desk-btn" class="s8-help-btn" title="Stuck? Open the Help Desk (2 uses total)">
-          <svg class="s8-bulb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button type="button" id="nd-audio-btn" class="s8-voice-btn" title="Read word and definition aloud"
+          style="display: none;">🔊 Read Aloud</button>
+        <button type="button" id="nd-help-desk-btn" class="s8-help-btn"
+          title="Stuck? Open the Help Desk (2 uses total)">
+          <svg class="s8-bulb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M9 18h6" />
             <path d="M10 22h4" />
-            <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z" fill="currentColor" fill-opacity="0.22" />
+            <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z" fill="currentColor"
+              fill-opacity="0.22" />
           </svg>
           <span id="nd-help-desk-label">Help Desk</span>
           <span class="s8-help-count" id="nd-help-count">2</span>
@@ -795,9 +920,11 @@
 
     <!-- Reveal Area on Skip / Forfeit -->
     <div id="nd-reveal" class="nd-reveal">
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.4rem;">
+      <div
+        style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.4rem;">
         <strong id="nd-reveal-word"></strong>
-        <button type="button" id="nd-reveal-audio-btn" class="s8-voice-btn" title="Read revealed word and definition aloud">🔊 Read Aloud</button>
+        <button type="button" id="nd-reveal-audio-btn" class="s8-voice-btn"
+          title="Read revealed word and definition aloud">🔊 Read Aloud</button>
       </div>
       <p id="nd-reveal-meaning"></p>
     </div>
@@ -816,10 +943,12 @@
       <div class="s8-help-header">
         <div class="s8-help-title-wrap">
           <div class="s8-help-icon-circle" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"
+              stroke-linejoin="round">
               <path d="M9 18h6" />
               <path d="M10 22h4" />
-              <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z" fill="currentColor" fill-opacity="0.25" />
+              <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"
+                fill="currentColor" fill-opacity="0.25" />
             </svg>
           </div>
           <div>
@@ -833,6 +962,7 @@
       <div class="s8-help-section">
         <div class="s8-help-label">
           <span>Word &amp; Definition</span>
+          <span class="s8-help-meters" id="s8-help-meters" aria-hidden="true"></span>
           <span id="s8-help-uses-text"></span>
         </div>
         <div id="s8-help-full-word" class="s8-help-full-word"></div>

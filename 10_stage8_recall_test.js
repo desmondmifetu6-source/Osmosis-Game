@@ -162,11 +162,11 @@ const Stage7Controller = {
     // "juicy" keywords you got right in the meaning.
     const cleanUserWord = String(userWord || '').trim().toLowerCase();
     const cleanTrueWord = String(trueWord || '').trim().toLowerCase();
-    
+
     // Partial word matching: if user types part of the word or vice versa
-    const wOk = cleanUserWord === cleanTrueWord || 
-                (cleanUserWord.length > 2 && cleanTrueWord.includes(cleanUserWord)) || 
-                (cleanTrueWord.length > 2 && cleanUserWord.includes(cleanTrueWord));
+    const wOk = cleanUserWord === cleanTrueWord ||
+      (cleanUserWord.length > 2 && cleanTrueWord.includes(cleanUserWord)) ||
+      (cleanTrueWord.length > 2 && cleanUserWord.includes(cleanTrueWord));
 
     const trueK = this.extractKeywords(trueMeaning);
     const userK = this.extractKeywords(userMeaning);
@@ -216,10 +216,10 @@ const Stage7Controller = {
     this.state.isFinishing = true;
     this.clearFlashTimer();
     this.closeHelpDesk({ restoreFocus: false });
-    try { sessionStorage.removeItem(this.CONFIG.HELP_STORAGE_KEY); } catch (_) {}
+    try { sessionStorage.removeItem(this.CONFIG.HELP_STORAGE_KEY); } catch (_) { }
 
     if (typeof VoiceManager !== 'undefined') {
-      try { VoiceManager.stop(); } catch (_) {}
+      try { VoiceManager.stop(); } catch (_) { }
     }
     const targetUrl = (this.state.gameData && this.state.gameData.isStemHunt)
       ? 'module_word_hunt.html?celebration=true'
@@ -322,7 +322,7 @@ const Stage7Controller = {
       hidden = true;
       this.clearFlashTimer();
       if (typeof VoiceManager !== 'undefined') {
-        try { VoiceManager.stop(); } catch (_) {}
+        try { VoiceManager.stop(); } catch (_) { }
       }
       if (domCache.audioBtn) domCache.audioBtn.style.display = 'none';
       if (domCache.memoryBoxEl) {
@@ -390,7 +390,7 @@ const Stage7Controller = {
     this.clearFlashTimer();
     this.closeHelpDesk({ restoreFocus: false });
     if (typeof VoiceManager !== 'undefined') {
-      try { VoiceManager.stop(); } catch (_) {}
+      try { VoiceManager.stop(); } catch (_) { }
     }
     this.state.isSecondChance = false;
     this.state.helpUnlockedIdx = null;
@@ -429,7 +429,7 @@ const Stage7Controller = {
     if (phase === 'flash' || phase === 'answer') {
       this.clearFlashTimer();
       if (typeof VoiceManager !== 'undefined') {
-        try { VoiceManager.stop(); } catch (_) {}
+        try { VoiceManager.stop(); } catch (_) { }
       }
       if (domCache.audioBtn) domCache.audioBtn.style.display = 'none';
       const word = sequence[idx];
@@ -499,7 +499,7 @@ const Stage7Controller = {
       const existing = JSON.parse(sessionStorage.getItem(this.CONFIG.HELP_STORAGE_KEY) || '{}');
       existing.helpDeskUsesLeft = this.state.helpDeskUsesLeft;
       sessionStorage.setItem(this.CONFIG.HELP_STORAGE_KEY, JSON.stringify(existing));
-    } catch (_) {}
+    } catch (_) { }
   },
 
   updateHelpDeskUI() {
@@ -588,7 +588,7 @@ const Stage7Controller = {
     const { domCache } = this.state;
     if (domCache.helpOverlay) domCache.helpOverlay.classList.remove('open');
     if (typeof VoiceManager !== 'undefined') {
-      try { VoiceManager.stop(); } catch (_) {}
+      try { VoiceManager.stop(); } catch (_) { }
     }
     if (restoreFocus && this.state.phase === 'answer') {
       if (domCache.wordInput && !domCache.wordInput.value.trim()) {
