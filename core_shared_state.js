@@ -543,9 +543,243 @@ const AudioManager = {
         });
         break;
       }
+      case 'applause':
+      case 'cheer': {
+        // Synthesized crowd cheering swell + staggered realistic hand-claps (0 KB, 100% offline!)
+        const duration = 3.6;
+        const sampleRate = this.ctx.sampleRate;
+        const noiseLen = Math.floor(sampleRate * duration);
+        const noiseBuffer = this.ctx.createBuffer(1, noiseLen, sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < noiseLen; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+
+        // Layer 1: Warm crowd roar / cheer bed (bandpass-filtered noise)
+        const cheerSrc = this.ctx.createBufferSource();
+        cheerSrc.buffer = noiseBuffer;
+        const cheerFilter = this.ctx.createBiquadFilter();
+        cheerFilter.type = 'bandpass';
+        cheerFilter.frequency.setValueAtTime(650, now);
+        cheerFilter.frequency.linearRampToValueAtTime(1150, now + 0.9);
+        cheerFilter.frequency.linearRampToValueAtTime(800, now + duration);
+        cheerFilter.Q.setValueAtTime(0.7, now);
+
+        const cheerGain = this.ctx.createGain();
+        cheerGain.gain.setValueAtTime(0.0001, now);
+        cheerGain.gain.linearRampToValueAtTime(0.14, now + 0.35);
+        cheerGain.gain.setValueAtTime(0.13, now + 1.8);
+        cheerGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        cheerSrc.connect(cheerFilter);
+        cheerFilter.connect(cheerGain);
+        cheerGain.connect(this.ctx.destination);
+        cheerSrc.start(now);
+        cheerSrc.stop(now + duration);
+
+        // Layer 2: Staggered hand-claps across the crowd (38 short crisp bursts)
+        const clapCount = 38;
+        for (let i = 0; i < clapCount; i++) {
+          const t = now + 0.05 + Math.random() * (duration - 0.55);
+          const clapSrc = this.ctx.createBufferSource();
+          clapSrc.buffer = noiseBuffer;
+
+          const clapFilter = this.ctx.createBiquadFilter();
+          clapFilter.type = 'bandpass';
+          clapFilter.frequency.setValueAtTime(1100 + Math.random() * 1400, t);
+          clapFilter.Q.setValueAtTime(2.2, t);
+
+          const clapGain = this.ctx.createGain();
+          // Fade out naturally towards the end of the cheer
+          const envScale = t < now + 2.2 ? 1.0 : Math.max(0.15, 1 - (t - (now + 2.2)) / 1.4);
+          const peak = (0.055 + Math.random() * 0.055) * envScale;
+          clapGain.gain.setValueAtTime(0.0001, t);
+          clapGain.gain.linearRampToValueAtTime(peak, t + 0.008);
+          clapGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.095 + Math.random() * 0.06);
+
+          clapSrc.connect(clapFilter);
+          clapFilter.connect(clapGain);
+          clapGain.connect(this.ctx.destination);
+          clapSrc.start(t, Math.random() * 1.2, 0.2);
+        }
+        break;
+      }
     }
   }
 };
+
+// =====================================================================
+// MusicManager: Real Audio Track Engine (MP3/OGG) with Auto-Ducking
+// =====================================================================
+// Drop royalty-free tracks into:
+//   assets/music/menu.mp3     (Home, Setup, Library, Archives, Profile)
+//   assets/music/focus.mp3    (Stages 1–7 active play)
+//   assets/music/victory.mp3  (Stage 8 Hall of Fame & Results)
+const MusicManager = {
+  enabledKey: 'osmosis_music_enabled',
+  baseVolume: 0.28,
+  duckVolume: 0.06,
+  _audio: null,
+  _currentMood: null,
+  _isDucked: false,
+  _unlocked: false,
+
+  TRACKS: {
+    menu: 'assets/music/menu.mp3',
+    focus: 'assets/music/focus.mp3',
+    victory: 'assets/music/victory.mp3'
+  },
+
+  isEnabled: function () {
+    const val = localStorage.getItem(this.enabledKey);
+    return val === null ? true : val === 'true';
+  },
+
+  setEnabled: function (enabled) {
+    localStorage.setItem(this.enabledKey, enabled ? 'true' : 'false');
+    if (!enabled) this.stop();
+    else this.startForCurrentPage();
+    this._updateToggleBtn();
+  },
+
+  toggle: function () {
+    const next = !this.isEnabled();
+    this.setEnabled(next);
+    return next;
+  },
+
+  getMoodForPage: function () {
+    const f = (window.location.pathname.split('/').pop() || '01_home_menu.html').toLowerCase();
+    if (f.includes('10b_stage8_complete') || f.includes('11_results') || f.includes('multiplayer_results') || f.includes('hall_of_fame')) {
+      return 'victory';
+    }
+    if (f.includes('stage') || f.includes('word_hunt')) {
+      return 'focus';
+    }
+    return 'menu';
+  },
+
+  startForCurrentPage: function () {
+    if (typeof window === 'undefined' || !this.isEnabled()) return;
+    const mood = this.getMoodForPage();
+    const src = this.TRACKS[mood];
+    if (!src) return;
+
+    if (this._audio && this._currentMood === mood && !this._audio.paused) return;
+
+    this.stop();
+    this._currentMood = mood;
+
+    const audio = new Audio(src);
+    audio.loop = mood !== 'victory';
+    audio.preload = 'auto';
+    audio.volume = this._isDucked ? this.duckVolume : this.baseVolume;
+
+    // Resume seamlessly across pages if same mood
+    const saved = sessionStorage.getItem(`osmosis_bgm_pos_${mood}`);
+    if (saved) {
+      const t = parseFloat(saved);
+      if (!Number.isNaN(t) && t > 0) {
+        audio.addEventListener('loadedmetadata', () => {
+          if (t < audio.duration - 1) audio.currentTime = t;
+        }, { once: true });
+      }
+    }
+
+    // Fail silently if track file hasn't been added yet (no broken console noise)
+    audio.addEventListener('error', () => {
+      if (this._audio === audio) this._audio = null;
+    }, { once: true });
+
+    this._audio = audio;
+    const playAttempt = audio.play();
+    if (playAttempt && typeof playAttempt.catch === 'function') {
+      playAttempt.catch(() => {
+        // Browser blocked autoplay before first gesture — unlock on first tap
+        if (!this._unlocked) {
+          const unlock = () => {
+            this._unlocked = true;
+            if (this.isEnabled() && this._audio && this._audio.paused) {
+              this._audio.play().catch(() => {});
+            }
+          };
+          document.addEventListener('pointerdown', unlock, { once: true });
+          document.addEventListener('keydown', unlock, { once: true });
+        }
+      });
+    }
+  },
+
+  stop: function () {
+    if (this._audio) {
+      try {
+        if (this._currentMood && !Number.isNaN(this._audio.currentTime)) {
+          sessionStorage.setItem(`osmosis_bgm_pos_${this._currentMood}`, String(this._audio.currentTime));
+        }
+        this._audio.pause();
+      } catch (_) {}
+      this._audio = null;
+    }
+  },
+
+  duck: function (shouldDuck) {
+    this._isDucked = Boolean(shouldDuck);
+    if (!this._audio) return;
+    try {
+      this._audio.volume = this._isDucked ? this.duckVolume : this.baseVolume;
+    } catch (_) {}
+  },
+
+  _updateToggleBtn: function () {
+    const btn = document.getElementById('osmosis-music-toggle');
+    if (!btn) return;
+    const on = this.isEnabled();
+    btn.textContent = on ? '🎵' : '🔇';
+    btn.title = on ? 'Mute background music' : 'Play background music';
+    btn.setAttribute('aria-label', btn.title);
+    btn.style.opacity = on ? '0.92' : '0.55';
+  },
+
+  injectToggle: function () {
+    if (typeof document === 'undefined' || !document.body) return;
+    if (document.getElementById('osmosis-music-toggle')) return;
+    const btn = document.createElement('button');
+    btn.id = 'osmosis-music-toggle';
+    btn.type = 'button';
+    btn.style.cssText = [
+      'position:fixed',
+      'bottom:16px',
+      'right:16px',
+      'z-index:9400',
+      'width:42px',
+      'height:42px',
+      'border-radius:999px',
+      'border:1px solid rgba(30,27,75,0.16)',
+      'background:rgba(255,255,255,0.82)',
+      'backdrop-filter:blur(10px)',
+      '-webkit-backdrop-filter:blur(10px)',
+      'box-shadow:0 4px 14px rgba(15,23,42,0.14)',
+      'cursor:pointer',
+      'font-size:1.1rem',
+      'display:flex',
+      'align-items:center',
+      'justify-content:center',
+      'transition:transform 0.15s ease, opacity 0.15s ease'
+    ].join(';');
+    btn.addEventListener('click', () => this.toggle());
+    document.body.appendChild(btn);
+    this._updateToggleBtn();
+  }
+};
+
+if (typeof window !== 'undefined') {
+  window.MusicManager = MusicManager;
+  window.addEventListener('beforeunload', () => MusicManager.stop());
+  window.addEventListener('load', () => {
+    MusicManager.injectToggle();
+    MusicManager.startForCurrentPage();
+  });
+}
 
 // =====================================================================
 // VoiceManager: Educational Text-to-Speech Engine

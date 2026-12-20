@@ -227,6 +227,11 @@
 
     <!-- Score badge (filled by JS) -->
     <div class="hof-score-badge" id="hof-score-display">Loading score...</div>
+    <div style="margin-bottom: 1.5rem;">
+      <button type="button" id="hof-replay-btn" style="background:rgba(255,255,255,0.75); border:1.5px solid #cbd5e1; color:#1e1b4b; font-family:'Inter',sans-serif; font-size:0.9rem; font-weight:700; padding:0.5rem 1.2rem; border-radius:999px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+        &#x1F389; Replay Celebration
+      </button>
+    </div>
 
 
     <br>
@@ -243,11 +248,33 @@
     (function () {
       const gameData = sharedState.load();
       const badge = document.getElementById('hof-score-display');
-      if (badge) badge.textContent = `Final Score: ${gameData.score || 0} pts`;
+      const score = gameData.score || 0;
+      if (badge) badge.textContent = `Final Score: ${score} pts`;
+
+      function playCelebration() {
+        if (typeof AudioManager !== 'undefined') {
+          try { AudioManager.init(); } catch (_) {}
+          AudioManager.play('fanfare');
+          setTimeout(() => AudioManager.play('cheer'), 350);
+        }
+        if (typeof VoiceManager !== 'undefined') {
+          if (typeof MusicManager !== 'undefined') MusicManager.duck(true);
+          const msg = `Congratulations! You have made it to the Hall of Fame. You are great! Your final score is ${score} points.`;
+          VoiceManager.speak(msg, {
+            force: true, rate: 0.94, pitch: 1.06,
+            onend: () => { if (typeof MusicManager !== 'undefined') MusicManager.duck(false); },
+            onerror: () => { if (typeof MusicManager !== 'undefined') MusicManager.duck(false); }
+          });
+        }
+      }
+      const replayBtn = document.getElementById('hof-replay-btn');
+      if (replayBtn) replayBtn.addEventListener('click', playCelebration);
+      setTimeout(playCelebration, 350);
     })();
 
     // Continue button → go to results (multiplayer goes directly to multiplayer_results.html)
     document.getElementById('hof-continue-btn').addEventListener('click', () => {
+      if (typeof VoiceManager !== 'undefined') { try { VoiceManager.stop(); } catch (_) {} }
       const gameData = sharedState.load();
       const target = (gameData.multiplayerMode && gameData.currentRoomId) ? 'multiplayer_results.html' : '11_results.html';
       if (typeof AudioManager !== 'undefined') AudioManager.play('click');

@@ -17,7 +17,9 @@ const Stage7Controller = {
     selectedOption: null,
     isAnswered: false,
     stageScore: 0,
-    isAdvancing: false
+    isAdvancing: false,
+    speechToken: 0,
+    _advanceTimer: null
   },
 
   // Words we never blank out — they're too generic to test
@@ -61,7 +63,9 @@ const Stage7Controller = {
       optionsGrid: document.getElementById('options-grid'),
       submitBtn: document.getElementById('submit-btn'),
       skipBtn: document.getElementById('skip-btn'),
-      feedback: document.getElementById('test-feedback')
+      feedback: document.getElementById('test-feedback'),
+      replayBtn: document.getElementById('s7-replay-btn'),
+      voiceToggleBtn: document.getElementById('s7-voice-toggle-btn')
     };
   },
 
@@ -83,6 +87,25 @@ const Stage7Controller = {
       e.preventDefault();
       this.skipSentence();
     });
+
+    domCache.replayBtn?.addEventListener('click', e => {
+      e.preventDefault();
+      this.speakPrefix({ force: true });
+    });
+
+    domCache.voiceToggleBtn?.addEventListener('click', e => {
+      e.preventDefault();
+      if (typeof VoiceManager === 'undefined') return;
+      const enabled = VoiceManager.toggle();
+      this.updateVoiceToggleUI();
+      if (!enabled) {
+        this.cancelSpeech();
+      } else if (!this.state.isAnswered) {
+        this.speakPrefix();
+      }
+    });
+
+    this.updateVoiceToggleUI();
 
     // Dev shortcut: Alt+P = auto-pick correct answer
     document.addEventListener('keydown', e => {
@@ -243,7 +266,10 @@ const Stage7Controller = {
       options = [targetWord, 'system', 'element', 'process'].sort(() => 0.5 - Math.random());
     }
 
-    this.state.currentBlank = { expected: targetWord, options };
+    const prefix = tokens.slice(0, chosen.index).join('').replace(/\s+/g, ' ').trim();
+    const suffix = tokens.slice(chosen.index + 1).join('').replace(/\s+/g, ' ').trim();
+
+    this.state.currentBlank = { expected: targetWord, options, prefix, suffix };
 
     // ── Build sentence HTML with inline puzzle slot ──
     let cardHtml = '';
@@ -280,6 +306,9 @@ const Stage7Controller = {
 
     // ── Reset action bar ──
     this.resetActionBar();
+
+    // ── Read the definition up to the blank and pause there ──
+    this.speakPrefix();
   },
 
   resetActionBar() {
@@ -355,6 +384,7 @@ const Stage7Controller = {
       this.state.isAnswered = true;
 
       this.showFeedback('Brilliant deduction! (+10 pts)', 'ok');
+      slot?.classList.remove('waiting-voice');
       slot?.classList.add('correct');
 
       allBtns.forEach(btn => {
@@ -368,13 +398,16 @@ const Stage7Controller = {
       if (domCache.skipBtn) domCache.skipBtn.style.display = 'none';
       if (domCache.submitBtn) domCache.submitBtn.style.display = 'none';
 
-      // Auto-advance after a brief green-flash moment
-      setTimeout(() => this.advance(), 850);
+      // Pronounce chosen word → read the rest of the definition → advance
+      this.speakChoiceAndContinue(selectedOption, currentBlank.suffix);
 
     } else {
       // ── WRONG ────────────────────────────────────────────────────────
       this.showFeedback('Not quite — pick another option.', 'err');
       slot?.classList.add('wrong');
+
+      // Pronounce the wrong choice but DO NOT continue past the blank
+      this.speakWrongChoice(selectedOption);
 
       // Shake + disable the wrong button so player can't re-pick it
       allBtns.forEach(btn => {
@@ -402,10 +435,12 @@ const Stage7Controller = {
   skipSentence() {
     if (this.state.isAnswered) return;
     this.state.isAnswered = true;
+    this.cancelSpeech();
 
     const expected = this.state.currentBlank.expected.toLowerCase();
     const slot = document.getElementById('active-blank');
     if (slot) {
+      slot.classList.remove('waiting-voice');
       slot.innerHTML =
         `<span class="slot-icon">💡</span> <span class="slot-text">${this.esc(expected)}</span>`;
       slot.classList.add('filled');
@@ -448,6 +483,7 @@ const Stage7Controller = {
   },
 
   advance() {
+    this.cancelSpeech();
     const { sentenceIndex, sentences, testIndex, testSequence } = this.state;
     const lastSentence = sentenceIndex >= sentences.length - 1;
     const lastWord = testIndex >= testSequence.length - 1;
@@ -475,6 +511,128 @@ const Stage7Controller = {
     }
 
     this.navigate('10_stage8_hall_of_fame_intro.html');
+  },
+
+  // ── Voice Pause-at-Blank Engine ──────────────────────────────────
+
+  updateVoiceToggleUI() {
+    const btn = this.state.domCache.voiceToggleBtn;
+    if (!btn) return;
+    const enabled = typeof VoiceManager !== 'undefined' && VoiceManager.isEnabled();
+    btn.textContent = enabled ? '🗣️ Voice: On' : '🔇 Muted';
+    btn.classList.toggle('muted', !enabled);
+  },
+
+  cancelSpeech() {
+    this.state.speechToken++;
+    if (this.state._advanceTimer) {
+      clearTimeout(this.state._advanceTimer);
+      this.state._advanceTimer = null;
+    }
+    const slot = document.getElementById('active-blank');
+    if (slot) slot.classList.remove('waiting-voice');
+    if (typeof VoiceManager !== 'undefined') {
+      try { VoiceManager.stop(); } catch (_) {}
+    }
+  },
+
+  speakPrefix(opts = {}) {
+    this.cancelSpeech();
+    const slot = document.getElementById('active-blank');
+    const blank = this.state.currentBlank;
+    if (!blank) return;
+
+    if (typeof VoiceManager === 'undefined') {
+      slot?.classList.add('waiting-voice');
+      return;
+    }
+    if (!VoiceManager.isEnabled() && !opts.force) {
+      return;
+    }
+
+    const token = this.state.speechToken;
+    if (!blank.prefix) {
+      // Blank is at the very start of the sentence — pulse immediately
+      slot?.classList.add('waiting-voice');
+      return;
+    }
+
+    VoiceManager.speak(blank.prefix, {
+      force: Boolean(opts.force),
+      rate: 0.92,
+      onend: () => {
+        if (token !== this.state.speechToken) return;
+        document.getElementById('active-blank')?.classList.add('waiting-voice');
+      },
+      onerror: () => {
+        if (token !== this.state.speechToken) return;
+        document.getElementById('active-blank')?.classList.add('waiting-voice');
+      }
+    });
+  },
+
+  speakWrongChoice(word) {
+    if (typeof VoiceManager === 'undefined' || !VoiceManager.isEnabled()) return;
+    this.cancelSpeech();
+    const token = this.state.speechToken;
+    VoiceManager.speak(word, {
+      rate: 0.92,
+      onend: () => {
+        if (token !== this.state.speechToken) return;
+        document.getElementById('active-blank')?.classList.add('waiting-voice');
+      },
+      onerror: () => {
+        if (token !== this.state.speechToken) return;
+        document.getElementById('active-blank')?.classList.add('waiting-voice');
+      }
+    });
+  },
+
+  speakChoiceAndContinue(word, suffix) {
+    this.cancelSpeech();
+    const token = this.state.speechToken;
+
+    const scheduleAdvance = (delayMs) => {
+      if (this.state._advanceTimer) clearTimeout(this.state._advanceTimer);
+      this.state._advanceTimer = setTimeout(() => {
+        if (token !== this.state.speechToken) return;
+        this.advance();
+      }, delayMs);
+    };
+
+    if (typeof VoiceManager === 'undefined' || !VoiceManager.isEnabled()) {
+      scheduleAdvance(850);
+      return;
+    }
+
+    // Safety fallback in case a browser silently swallows SpeechSynthesis onend
+    const maxWait = Math.min(10000, Math.max(2500, ((word || '').length + (suffix || '').length) * 140));
+    scheduleAdvance(maxWait);
+
+    const readSuffixThenAdvance = () => {
+      if (token !== this.state.speechToken) return;
+      if (!suffix) {
+        scheduleAdvance(500);
+        return;
+      }
+      VoiceManager.speak(suffix, {
+        rate: 0.94,
+        onend: () => {
+          if (token !== this.state.speechToken) return;
+          scheduleAdvance(500);
+        },
+        onerror: () => {
+          if (token !== this.state.speechToken) return;
+          scheduleAdvance(500);
+        }
+      });
+    };
+
+    VoiceManager.speak(word, {
+      rate: 0.92,
+      onend: readSuffixThenAdvance,
+      onerror: readSuffixThenAdvance
+    });
   },
 
   // ── Helpers ─────────────────────────────────────────────────────

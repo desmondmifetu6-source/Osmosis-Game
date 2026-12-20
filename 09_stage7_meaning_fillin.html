@@ -179,6 +179,56 @@
       animation: s7shake .38s ease;
     }
 
+    @keyframes s7voicePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.38); }
+      50%      { box-shadow: 0 0 0 7px rgba(99, 102, 241, 0); }
+    }
+
+    .s7-slot.waiting-voice {
+      border-color: #6366f1;
+      animation: s7voicePulse 1.5s ease-in-out infinite;
+    }
+
+    /* ── Voice Control Bar ───────────────────────────────────── */
+    .s7-voice-bar {
+      width: 100%;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: -0.5rem;
+    }
+
+    .s7-voice-btn {
+      background: rgba(255, 255, 255, 0.85);
+      border: 1.5px solid #cbd5e1;
+      color: #334155;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 0.4rem 0.95rem;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+      touch-action: manipulation;
+    }
+
+    .s7-voice-btn:hover {
+      background: #e0e7ff;
+      border-color: #818cf8;
+      color: #312e81;
+      transform: translateY(-1px);
+    }
+
+    .s7-voice-btn.muted {
+      background: #f1f5f9;
+      color: #64748b;
+      border-color: #cbd5e1;
+    }
+
     /* ── 2×2 Option Grid (OUTSIDE the card, below it) ────────── */
     .s7-options-grid {
       display: grid;
@@ -431,6 +481,12 @@
     <div class="s7-meta" style="display:none;">
       <span class="s7-word-label" id="test-word"></span>
       <span class="s7-progress-label" id="test-progress"></span>
+    </div>
+
+    <!-- Voice Read-Aloud Controls -->
+    <div class="s7-voice-bar">
+      <button type="button" id="s7-replay-btn" class="s7-voice-btn" title="Replay definition up to the blank">🔊 Replay</button>
+      <button type="button" id="s7-voice-toggle-btn" class="s7-voice-btn" title="Toggle read-aloud voice">🗣️ Voice: On</button>
     </div>
 
     <!-- The spacious hero sentence card -->

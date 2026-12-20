@@ -49,6 +49,7 @@ const ResultsController = {
     if (typeof AudioManager !== 'undefined') {
       AudioManager.init();
       AudioManager.play('fanfare');
+      setTimeout(() => AudioManager.play('cheer'), 350);
     }
   },
 
