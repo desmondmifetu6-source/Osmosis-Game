@@ -106,22 +106,6 @@ const Stage7Controller = {
     });
 
     this.updateVoiceToggleUI();
-
-    // Dev shortcut: Alt+P = auto-pick correct answer
-    document.addEventListener('keydown', e => {
-      if (e.key.toLowerCase() === 'p' && e.altKey) {
-        e.preventDefault();
-        if (this.state.isAnswered) {
-          this.advance();
-        } else if (this.state.currentBlank) {
-          const target = this.state.currentBlank.expected.toLowerCase();
-          document.querySelectorAll('.s7-option-btn').forEach(btn => {
-            if (btn.textContent.trim().toLowerCase() === target) btn.click();
-          });
-          setTimeout(() => domCache.submitBtn?.click(), 80);
-        }
-      }
-    });
   },
 
   async bootstrapStage() {

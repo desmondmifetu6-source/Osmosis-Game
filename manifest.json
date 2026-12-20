@@ -39,10 +39,10 @@
       "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Diagram Hub",
-      "short_name": "Diagrams",
-      "description": "Explore interactive visual science diagrams",
-      "url": "./module_diagram_hub.html",
+      "name": "Dictionary Library",
+      "short_name": "Dictionary",
+      "description": "Search science words, meanings, and diagrams",
+      "url": "./module_library.html",
       "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }]
     },
     {

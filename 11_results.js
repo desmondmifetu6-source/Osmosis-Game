@@ -157,10 +157,10 @@ const ResultsController = {
         </td>
         <td>
           <div class="mp-player-col">
-            <div class="mp-avatar">${avatar}</div>
+            <div class="mp-avatar">${sharedState.escapeHTML(avatar)}</div>
             <div>
               <div class="mp-name">
-                ${player.name}
+                ${sharedState.escapeHTML(player.name)}
                 ${isWinner ? '<span class="mp-winner-tag">WINNER</span>' : ''}
               </div>
               <div style="font-size: 0.8rem; color: #a0aec0; margin-top: 2px;">Time: ${timeStr}</div>
@@ -201,8 +201,8 @@ const ResultsController = {
         const item = document.createElement('div');
         item.className = 'insights-word-item';
         item.innerHTML = `
-          <div class="insights-word-title">${word}</div>
-          <p class="insights-word-def">${def}</p>
+          <div class="insights-word-title">${sharedState.escapeHTML(word)}</div>
+          <p class="insights-word-def">${sharedState.escapeHTML(def)}</p>
         `;
         container.appendChild(item);
       });
@@ -225,7 +225,7 @@ const ResultsController = {
       stageItems.forEach(([, item]) => {
         const row = document.createElement('div');
         row.className = 'stage-row';
-        row.innerHTML = `<span class="stage-name">${item.label}</span><span class="stage-score">${item.score} pts</span>`;
+        row.innerHTML = `<span class="stage-name">${sharedState.escapeHTML(item.label)}</span><span class="stage-score">${Number(item.score) || 0} pts</span>`;
         domCache.stageScoresHost.appendChild(row);
       });
     }
@@ -505,7 +505,7 @@ const ResultsController = {
 
       item.innerHTML = `
         <div class="word-card-top">
-          <h4>${word}</h4>
+          <h4>${sharedState.escapeHTML(word)}</h4>
           <div class="word-audio-actions">
             <button class="word-action-btn pronounce-btn" id="pronounce-btn-${idx}" title="Pronounce '${word}'">
               <span class="action-icon">🔊</span> Pronounce
@@ -515,7 +515,7 @@ const ResultsController = {
             </button>
           </div>
         </div>
-        <p>${meaning}</p>
+        <p>${sharedState.escapeHTML(meaning)}</p>
       `;
 
       // Pronounce word only

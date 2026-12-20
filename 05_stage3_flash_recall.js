@@ -124,22 +124,6 @@ const Stage3Controller = {
     if (domCache.nextBtn) {
       domCache.nextBtn.addEventListener('click', () => this.advanceFlashRow());
     }
-
-    // Developer Hack (Alt + P)
-    document.addEventListener('keydown', (e) => {
-      if (e.key.toLowerCase() === 'p' && e.altKey) {
-        e.preventDefault();
-        if (!this.state.answerLocked && domCache.inputEl && !domCache.inputEl.disabled) {
-          const correct = this.state.sequence[this.state.currentIndex];
-          if (correct) {
-            domCache.inputEl.value = correct;
-            this.submitFlashRow();
-          }
-        } else if (domCache.nextBtn && domCache.nextBtn.style.display !== 'none') {
-          domCache.nextBtn.click();
-        }
-      }
-    });
   },
 
   shuffle(arr) {

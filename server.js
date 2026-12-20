@@ -3,6 +3,9 @@
 // =====================================================================
 const express = require('express');
 const http = require('http');
+const path = require('path');
+const fs = require('fs');
+const zlib = require('zlib');
 const { Server } = require('socket.io');
 
 const app = express();
@@ -18,8 +21,97 @@ const io = new Server(server, {
 // Server build / start timestamp for real-time version checking
 const SERVER_START_TIME = Date.now();
 
-// Serve the game files from the current directory
+// Security: Explicitly block internal source files, raw dumps, scripts, and tooling from public static serving
+const BLOCKED_ROOT_FILES = new Set([
+  '/server.js',
+  '/package.json',
+  '/package-lock.json',
+  '/extract_pdf.html'
+]);
+const BLOCKED_EXTENSIONS = /\.(md|txt|pdf|zip|bak|py|sh|ps1|env|log)$/i;
+const BLOCKED_PREFIXES = [
+  '/.git', '/.vscode', '/.venv', '/node_modules', '/dist', '/scripts',
+  '/split_sections', '/pdf-images', '/cropped diagrams', '/section a-b images',
+  '/c-d didagrams', '/e-d diagrams', '/f-j diagrams', '/k_diagrams',
+  '/l-m diagrams', '/n-o diagrams', '/p_diagrams', '/new_diagrams', '/final_diagrams',
+  '/ab_', '/cd_', '/ef_', '/ghij_', '/detected_', '/k_candidates', '/r_',
+  '/diagram_scan_', '/batch_', '/Screenshot_', '/dictionary'
+];
+
+app.use((req, res, next) => {
+  let reqPath = req.path;
+  try { reqPath = decodeURIComponent(req.path); } catch (_) { return res.status(400).send('Bad Request'); }
+  const lower = reqPath.toLowerCase();
+
+  if (lower.includes('..') || lower.includes('\0')) {
+    return res.status(400).send('Bad Request');
+  }
+  if (BLOCKED_ROOT_FILES.has(lower)) return res.status(404).send('Not Found');
+  if (lower !== '/robots.txt' && BLOCKED_EXTENSIONS.test(lower)) return res.status(404).send('Not Found');
+  if (BLOCKED_PREFIXES.some((p) => lower.startsWith(p.toLowerCase()))) {
+    return res.status(404).send('Not Found');
+  }
+  // Block root JSON dumps (allow manifest.json and micro_animations/*.json)
+  if (lower.endsWith('.json') && lower !== '/manifest.json' && !lower.startsWith('/micro_animations/')) {
+    return res.status(404).send('Not Found');
+  }
+  return next();
+});
+
+// Lazy in-memory gzip cache for the 12MB dictionary (~80% smaller mobile downloads!)
+const gzipCache = new Map();
+function sendGzippedAsset(fileName, contentType, cacheControl) {
+  return (req, res, next) => {
+    const absPath = path.join(__dirname, fileName);
+    const acceptsGzip = (req.headers['accept-encoding'] || '').includes('gzip');
+    if (!acceptsGzip) return next();
+
+    fs.stat(absPath, (err, stat) => {
+      if (err || !stat.isFile()) return next();
+      const cached = gzipCache.get(fileName);
+      if (cached && cached.mtimeMs === stat.mtimeMs) {
+        res.setHeader('Content-Type', contentType);
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Vary', 'Accept-Encoding');
+        res.setHeader('Cache-Control', cacheControl);
+        res.setHeader('Content-Length', cached.buf.length);
+        return res.end(cached.buf);
+      }
+      fs.readFile(absPath, (readErr, raw) => {
+        if (readErr) return next();
+        zlib.gzip(raw, { level: 6 }, (gzErr, buf) => {
+          if (gzErr) return next();
+          gzipCache.set(fileName, { mtimeMs: stat.mtimeMs, buf });
+          res.setHeader('Content-Type', contentType);
+          res.setHeader('Content-Encoding', 'gzip');
+          res.setHeader('Vary', 'Accept-Encoding');
+          res.setHeader('Cache-Control', cacheControl);
+          res.setHeader('Content-Length', buf.length);
+          res.end(buf);
+        });
+      });
+    });
+  };
+}
+
+app.get('/core_dictionary.js', sendGzippedAsset('core_dictionary.js', 'application/javascript; charset=utf-8', 'public, max-age=3600'));
+app.get('/core_shared_state.js', sendGzippedAsset('core_shared_state.js', 'application/javascript; charset=utf-8', 'no-cache, no-store, must-revalidate'));
+app.get('/favicon.ico', (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.type('image/svg+xml');
+  res.sendFile(path.join(__dirname, 'assets', 'osmosis-favicon.svg'));
+});
+
+// Security headers (minimal & non-breaking)
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
+// Serve safe game files from the current directory
 app.use(express.static(__dirname, {
+  dotfiles: 'ignore',
   setHeaders: (res, filePath) => {
     if (filePath.endsWith('.html') || filePath.endsWith('.js') || filePath.endsWith('.css')) {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -42,6 +134,9 @@ const disconnectTimers = new Map(); // key: `${roomId}:${playerKey}` -> timeoutI
 const WAITING_GRACE_MS = 30000;
 const PLAYING_GRACE_MS = 90000;
 const MAX_PLAYERS = 10;
+const MAX_ROOMS = 200;
+const MAX_SCORE = 25000;
+const MAX_SCORE_DELTA = 2500;
 const MAX_WORDS = 100;
 
 function cleanRoomId(raw) {
@@ -144,6 +239,10 @@ io.on('connection', (socket) => {
     }
 
     const existing = rooms[roomId];
+    if (!existing && Object.keys(rooms).length >= MAX_ROOMS) {
+      socket.emit('error_message', 'Server is busy right now. Please try again in a moment.');
+      return;
+    }
     if (existing && clientId && existing.hostClientId === clientId) {
       // Idempotent reconnect by the same host
       const hostPlayer = findPlayer(existing, socket.id, clientId, username);
@@ -296,7 +395,11 @@ io.on('connection', (socket) => {
     if (username) player.name = username;
     if (data?.avatar) player.avatar = String(data.avatar).slice(0, 8);
     if (data.score !== undefined && Number.isFinite(Number(data.score))) {
-      player.score = Math.max(0, Number(data.score));
+      const nextScore = Math.max(0, Math.min(MAX_SCORE, Math.round(Number(data.score))));
+      const prevScore = Number(player.score) || 0;
+      if (nextScore <= prevScore || (nextScore - prevScore) <= MAX_SCORE_DELTA) {
+        player.score = nextScore;
+      }
     }
     if (data.time !== undefined && Number.isFinite(Number(data.time))) {
       player.time = Math.max(0, Number(data.time));

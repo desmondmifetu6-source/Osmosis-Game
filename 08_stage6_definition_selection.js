@@ -65,22 +65,6 @@ const Stage5Controller = {
         }
       });
     }
-
-    // Developer Hack (Alt + P)
-    document.addEventListener('keydown', (e) => {
-      if (e.key.toLowerCase() === 'p' && e.altKey) {
-        e.preventDefault();
-        if (!this.state.answerLocked) {
-          const allBtns = document.querySelectorAll('.option-btn');
-          const correctWord = this.state.testSequence[this.state.testIndex];
-          allBtns.forEach(b => {
-            if (b.textContent.trim().toLowerCase() === correctWord.toLowerCase()) b.click();
-          });
-        } else {
-          if (domCache.nextBtn) domCache.nextBtn.click();
-        }
-      }
-    });
   },
 
   shuffle(arr) {
@@ -272,7 +256,7 @@ const Stage5Controller = {
     sharedState.save(this.state.gameData);
     if (typeof AudioManager !== 'undefined') AudioManager.play('success');
 
-    sharedState.showStageScoreThen('stage5', 'Stage 5: Match Terms to Meanings', this.state.stageScore, () => {
+    sharedState.showStageScoreThen('stage6', 'Stage 6: Match Terms to Meanings', this.state.stageScore, () => {
       if (typeof window.navigateWithTransition === 'function') navigateWithTransition('08b_stage6b_meaning_dropdown.html');
       else window.location.href = '08b_stage6b_meaning_dropdown.html';
     });

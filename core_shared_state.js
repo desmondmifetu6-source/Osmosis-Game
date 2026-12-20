@@ -178,6 +178,51 @@ const sharedState = {
     this.syncScore();
   },
 
+  recordWordMastery: function (word, isCorrect) {
+    if (!word) return;
+    try {
+      const key = String(word).trim().toLowerCase();
+      if (!key) return;
+      const store = JSON.parse(localStorage.getItem('osmosis_word_mastery')) || {};
+      const entry = store[key] || { word: String(word).trim(), correct: 0, wrong: 0, lastAt: 0 };
+      if (isCorrect) entry.correct += 1;
+      else entry.wrong += 1;
+      entry.lastAt = Date.now();
+      store[key] = entry;
+      localStorage.setItem('osmosis_word_mastery', JSON.stringify(store));
+    } catch (_) {}
+  },
+
+  recordSessionResult: function (gameData) {
+    if (!gameData) return;
+    try {
+      if (sessionStorage.getItem('osmosis_saved_result')) return;
+      const score = Number(gameData.score) || 0;
+      const words = Array.isArray(gameData.selectedWords) ? gameData.selectedWords : [];
+      if (words.length === 0 && score === 0) return;
+
+      const currentTotal = parseInt(localStorage.getItem('osmosis_total_score'), 10) || 0;
+      localStorage.setItem('osmosis_total_score', String(currentTotal + score));
+
+      const history = JSON.parse(localStorage.getItem('osmosis_history')) || [];
+      history.push({
+        date: new Date().toLocaleDateString(),
+        at: Date.now(),
+        score,
+        time: Number(gameData.totalTime) || 0,
+        words
+      });
+      // Keep last 50 runs so localStorage stays lean
+      if (history.length > 50) history.splice(0, history.length - 50);
+      localStorage.setItem('osmosis_history', JSON.stringify(history));
+      sessionStorage.setItem('osmosis_saved_result', 'true');
+    } catch (_) {}
+  },
+
+  getSocketServerUrl: function () {
+    return undefined;
+  },
+
   escapeHTML: function (str) {
     return String(str || '').replace(/[&<>'"]/g, tag => ({
       '&': '&amp;',
@@ -775,7 +820,7 @@ const MusicManager = {
     if (f.includes('10b_stage8_complete') || f.includes('11_results') || f.includes('multiplayer_results') || f.includes('hall_of_fame')) {
       return 'victory';
     }
-    if (f.includes('word_hunt') || f.includes('10_stage8_recall_test') || f.includes('10c_review_desk')) {
+    if (f.includes('word_hunt') || f.includes('10_stage8_recall_test')) {
       return 'hunt';
     }
     if (f.includes('module_about') || f.includes('module_play_physical')) {
@@ -1593,7 +1638,6 @@ function injectUniversalNavBar() {
       const d = sharedState.load();
       return d.isStemHunt ? 'module_word_hunt.html' : '10_stage8_hall_of_fame_intro.html';
     },
-    '10c_review_desk.html': '10_stage8_recall_test.html',
     '10b_stage8_complete.html': '10_stage8_recall_test.html',
     '11_results.html': '10b_stage8_complete.html',
     'module_library.html': '01_home_menu.html',
@@ -1662,8 +1706,7 @@ document.addEventListener('DOMContentLoaded', () => {
     '08b_stage6b_meaning_dropdown.html': ['09_stage7_meaning_fillin.html'],
     '09_stage7_meaning_fillin.html': ['10_stage8_hall_of_fame_intro.html'],
     '10_stage8_hall_of_fame_intro.html': ['10_stage8_recall_test.html'],
-    '10_stage8_recall_test.html': ['10c_review_desk.html', '10b_stage8_complete.html'],
-    '10c_review_desk.html': ['10_stage8_recall_test.html'],
+    '10_stage8_recall_test.html': ['10b_stage8_complete.html'],
     '10b_stage8_complete.html': ['11_results.html']
   };
 
@@ -1771,58 +1814,6 @@ document.addEventListener('keydown', (e) => {
         btn.click();
         break; // Only press one!
       }
-    }
-  }
-});
-
-// =====================================================================
-// Developer Cheat Codes (Shhh!)
-// =====================================================================
-let cheatTapCount = 0;
-let cheatTapTimeout = null;
-
-// Look out for fingers tapping on mobile touchscreens...
-document.addEventListener('touchstart', (e) => {
-  const touch = e.touches[0];
-  const screenWidth = window.innerWidth;
-
-  // If they tap specifically in the top right corner (where it's empty)...
-  if (touch.clientX > screenWidth - 100 && touch.clientY < 100) {
-
-    // If they already unlocked Dev Mode, a single corner tap auto-completes the level!
-    if (sessionStorage.getItem('devMode') === 'true') {
-      // Simulate pushing "Alt + P"
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', altKey: true, bubbles: true }));
-
-      // Floating text saying "HACK FIRED"
-      const floater = document.createElement('div');
-      floater.textContent = 'HACK FIRED';
-      floater.style.cssText = 'position:fixed; top:80px; right:10px; color:var(--accent-primary); font-weight:bold; font-family:monospace; font-size:1rem; z-index:9999; text-shadow:1px 1px 3px #000; animation: floatUp 0.6s ease-out forwards; pointer-events:none;';
-      document.body.appendChild(floater);
-      setTimeout(() => floater.remove(), 600);
-      return;
-    }
-
-    // Every tap we count it. If you tap 5 times fast... you unlock the cheat.
-    cheatTapCount++;
-    if (cheatTapTimeout) clearTimeout(cheatTapTimeout); // Stop the reset timer
-
-    // Did they hit 5 times?
-    if (cheatTapCount >= 5) {
-      sessionStorage.setItem('devMode', 'true'); // Backpack updated: You are a god now.
-
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', altKey: true, bubbles: true }));
-      cheatTapCount = 0;
-
-      AudioManager.play('success');
-      const floater = document.createElement('div');
-      floater.textContent = 'DEV MODE UNLOCKED';
-      floater.style.cssText = 'position:fixed; top:50px; right:10px; color:#ff4d4d; font-weight:bold; font-family:monospace; font-size:1.2rem; z-index:9999; text-shadow:2px 2px 4px #000; animation: floatUp 1.5s ease-out forwards; pointer-events:none;';
-      document.body.appendChild(floater);
-      setTimeout(() => floater.remove(), 1500);
-    } else {
-      // If you are too slow (take longer than 1 second), the tap combo drops back to 0.
-      cheatTapTimeout = setTimeout(() => { cheatTapCount = 0; }, 1000);
     }
   }
 });

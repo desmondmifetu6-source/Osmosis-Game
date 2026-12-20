@@ -74,24 +74,6 @@ const Stage6bController = {
         this.closeActiveDropdown();
       }
     });
-
-    // Developer Hack
-    document.addEventListener('keydown', (e) => {
-      if (e.key.toLowerCase() === 'p' && e.altKey) {
-        e.preventDefault();
-        if (domCache.testContainer && domCache.testContainer.style.display !== 'none') {
-          const dropdowns = document.querySelectorAll('.custom-dropdown-container');
-          dropdowns.forEach(dd => {
-            const correctAns = dd.dataset.ans;
-            const btnText = dd.querySelector('.dropdown-text');
-            btnText.textContent = correctAns;
-            dd.dataset.selected = correctAns;
-            dd.querySelector('.custom-dropdown-btn').classList.add('filled');
-          });
-          if (domCache.submitBtn) domCache.submitBtn.click();
-        }
-      }
-    });
   },
 
   async bootstrapStage() {

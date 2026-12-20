@@ -149,16 +149,3 @@ function endRevisionPhase() {
   if (typeof VoiceManager !== 'undefined') VoiceManager.stop();
   navigateWithTransition('08_stage6_definition_selection.html');
 }
-
-// Developer Cheat Code (Alt + P)
-// If I'm building the game and don't want to wait 5 minutes to test the next page, I press Alt+P to skip it!
-document.addEventListener('keydown', (e) => {
-  if (e.key.toLowerCase() === 'p' && e.altKey) {
-    e.preventDefault();
-    if (transitionContainer.style.display !== 'none') {
-      document.getElementById('start-btn').click(); // Auto-clicks start
-    } else {
-      document.getElementById('start-test-btn').click(); // Auto-clicks skip!
-    }
-  }
-});

@@ -535,21 +535,12 @@
   <div id="hunt-popup-overlay" class="solo-popup-overlay">
     <div class="solo-popup">
       <h3 style="color: #f59e0b;">Game 2: STEM HUNT</h3>
-      <p>Type up to 5 words/concepts you wish to learn/revise and play the game across all stages to master them.</p>
+      <p>Hunt through a live word grid, find hidden science terms, and race through rapid recall rounds.</p>
       <button id="hunt-popup-continue" class="solo-btn-elegant"
         style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); box-shadow: 0 10px 20px rgba(245, 158, 11, 0.3);">Continue to STEM Hunt</button>
     </div>
   </div>
 
-  <script>
-    /* ⚡ PERF: Load 12MB dictionary async so it never blocks the home menu UI */
-    (function() {
-      var s = document.createElement('script');
-      s.src = 'core_dictionary.js';
-      s.async = true;
-      document.head.appendChild(s);
-    })();
-  </script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="core_shared_state.js"></script>
   <script src="dict_cover_lightbox.js"></script>
