@@ -19,11 +19,18 @@ const Stage7Controller = {
     isFinishing: false,
     isSecondChance: false,
     flashTimer: null,
-    flashCapTimer: null
+    flashCapTimer: null,
+    helpDeskUsesLeft: 2,
+    helpUnlockedIdx: null,
+    helpPeekUsedIdx: null,
+    helpPeekTimer: null,
+    helpPeekInterval: null
   },
 
   CONFIG: {
-    FLASH_MS: 5000
+    FLASH_MS: 5000,
+    MAX_HELP_DESK_USES: 2,
+    HELP_STORAGE_KEY: 'osmosis_stage8_state'
   },
 
   init() {
@@ -40,10 +47,12 @@ const Stage7Controller = {
 
     this.state.stageStartScore = this.state.gameData.score || 0;
     this.state.sequence = [...(this.state.gameData.selectedWords || [])].sort(() => Math.random() - 0.5);
+    this.loadHelpDeskState();
 
     this.cacheDOM();
     this.renderInitialUI();
     this.attachListeners();
+    this.updateHelpDeskUI();
     this.advanceToNextCard(); // Auto-start — no need for a "Continue" click
   },
 
@@ -61,7 +70,24 @@ const Stage7Controller = {
       revealMeaningEl: document.getElementById('nd-reveal-meaning'),
       mainBtn: document.getElementById('nd-main-btn'),
       audioBtn: document.getElementById('nd-audio-btn'),
-      revealAudioBtn: document.getElementById('nd-reveal-audio-btn')
+      revealAudioBtn: document.getElementById('nd-reveal-audio-btn'),
+      helpDeskBtn: document.getElementById('nd-help-desk-btn'),
+      helpDeskLabel: document.getElementById('nd-help-desk-label'),
+      helpCountEl: document.getElementById('nd-help-count'),
+      helpOverlay: document.getElementById('s8-help-overlay'),
+      helpCloseBtn: document.getElementById('s8-help-close-btn'),
+      helpResumeBtn: document.getElementById('s8-help-resume-btn'),
+      helpSubEl: document.getElementById('s8-help-sub'),
+      helpLengthEl: document.getElementById('s8-help-length'),
+      helpWordMaskEl: document.getElementById('s8-help-word-mask'),
+      helpChipsEl: document.getElementById('s8-help-chips'),
+      helpMetersEl: document.getElementById('s8-help-meters'),
+      helpPeekBox: document.getElementById('s8-help-peek-box'),
+      helpPeekTimerEl: document.getElementById('s8-help-peek-timer'),
+      helpPeekWordEl: document.getElementById('s8-help-peek-word'),
+      helpPeekMeaningEl: document.getElementById('s8-help-peek-meaning'),
+      helpSpeakBtn: document.getElementById('s8-help-speak-btn'),
+      helpPeekBtn: document.getElementById('s8-help-peek-btn')
     };
   },
 
@@ -95,6 +121,32 @@ const Stage7Controller = {
         this.speakCardContent(word, meaning, { force: true });
       });
     }
+
+    if (domCache.helpDeskBtn) {
+      domCache.helpDeskBtn.addEventListener('click', () => this.openHelpDesk());
+    }
+    if (domCache.helpCloseBtn) {
+      domCache.helpCloseBtn.addEventListener('click', () => this.closeHelpDesk());
+    }
+    if (domCache.helpResumeBtn) {
+      domCache.helpResumeBtn.addEventListener('click', () => this.closeHelpDesk());
+    }
+    if (domCache.helpOverlay) {
+      domCache.helpOverlay.addEventListener('click', (e) => {
+        if (e.target === domCache.helpOverlay) this.closeHelpDesk();
+      });
+    }
+    if (domCache.helpSpeakBtn) {
+      domCache.helpSpeakBtn.addEventListener('click', () => this.speakHelpDeskHint());
+    }
+    if (domCache.helpPeekBtn) {
+      domCache.helpPeekBtn.addEventListener('click', () => this.triggerHelpDeskPeek());
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && domCache.helpOverlay && domCache.helpOverlay.classList.contains('open')) {
+        this.closeHelpDesk();
+      }
+    });
   },
 
   escapeHTML(str) {
@@ -175,6 +227,8 @@ const Stage7Controller = {
     if (this.state.isFinishing) return;
     this.state.isFinishing = true;
     this.clearFlashTimer();
+    this.closeHelpDesk({ restoreFocus: false });
+    try { sessionStorage.removeItem(this.CONFIG.HELP_STORAGE_KEY); } catch (_) {}
 
     if (typeof VoiceManager !== 'undefined') {
       try { VoiceManager.stop(); } catch (_) {}
@@ -269,6 +323,7 @@ const Stage7Controller = {
     }
     this.state.phase = 'flash';
     this.clearFlashTimer();
+    this.updateHelpDeskUI();
 
     let minElapsed = false;
     let speechDone = false;
@@ -292,6 +347,7 @@ const Stage7Controller = {
         domCache.mainBtn.textContent = (idx === sequence.length - 1) ? 'Check & Finish' : 'Check';
       }
       this.state.phase = 'answer';
+      this.updateHelpDeskUI();
     };
 
     const tryHide = () => {
@@ -344,10 +400,13 @@ const Stage7Controller = {
 
   advanceToNextCard() {
     this.clearFlashTimer();
+    this.closeHelpDesk({ restoreFocus: false });
     if (typeof VoiceManager !== 'undefined') {
       try { VoiceManager.stop(); } catch (_) {}
     }
     this.state.isSecondChance = false;
+    this.state.helpUnlockedIdx = null;
+    this.state.helpPeekUsedIdx = null;
     this.state.idx += 1;
     if (this.state.idx >= this.state.sequence.length) {
       this.finishStage();
@@ -397,6 +456,8 @@ const Stage7Controller = {
       }
 
       this.state.phase = 'next';
+      this.closeHelpDesk({ restoreFocus: false });
+      this.updateHelpDeskUI();
       const isLast = idx >= sequence.length - 1;
       if (domCache.mainBtn) {
         domCache.mainBtn.disabled = false;
@@ -431,6 +492,253 @@ const Stage7Controller = {
     });
   },
 
+  // ── Help Desk (Lightbulb Lifeline — 2 Uses Total) ───────────────
+
+  loadHelpDeskState() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(this.CONFIG.HELP_STORAGE_KEY) || '{}');
+      if (typeof saved.helpDeskUsesLeft === 'number') {
+        this.state.helpDeskUsesLeft = Math.max(0, Math.min(this.CONFIG.MAX_HELP_DESK_USES, saved.helpDeskUsesLeft));
+      } else {
+        this.state.helpDeskUsesLeft = this.CONFIG.MAX_HELP_DESK_USES;
+      }
+    } catch (_) {
+      this.state.helpDeskUsesLeft = this.CONFIG.MAX_HELP_DESK_USES;
+    }
+  },
+
+  saveHelpDeskState() {
+    try {
+      const existing = JSON.parse(sessionStorage.getItem(this.CONFIG.HELP_STORAGE_KEY) || '{}');
+      existing.helpDeskUsesLeft = this.state.helpDeskUsesLeft;
+      sessionStorage.setItem(this.CONFIG.HELP_STORAGE_KEY, JSON.stringify(existing));
+    } catch (_) {}
+  },
+
+  updateHelpDeskUI() {
+    const { domCache, helpDeskUsesLeft, helpUnlockedIdx, idx, phase } = this.state;
+    const btn = domCache.helpDeskBtn;
+    const label = domCache.helpDeskLabel;
+    const countEl = domCache.helpCountEl;
+    if (!btn) return;
+
+    const alreadyUnlockedHere = helpUnlockedIdx === idx;
+    const isAnswerPhase = phase === 'answer';
+
+    if (countEl) countEl.textContent = String(helpDeskUsesLeft);
+    btn.classList.toggle('active-hint', alreadyUnlockedHere && isAnswerPhase);
+
+    if (alreadyUnlockedHere && isAnswerPhase) {
+      btn.disabled = false;
+      if (label) label.textContent = 'View Hint';
+      btn.title = `Re-open your Help Desk hint for this word (${helpDeskUsesLeft} left)`;
+    } else if (helpDeskUsesLeft <= 0) {
+      btn.disabled = true;
+      if (label) label.textContent = 'Used Up';
+      btn.title = 'You have used both Help Desk lifelines';
+    } else if (!isAnswerPhase) {
+      btn.disabled = true;
+      if (label) label.textContent = 'Help Desk';
+      btn.title = 'Help Desk unlocks once the card hides';
+    } else {
+      btn.disabled = false;
+      if (label) label.textContent = 'Help Desk';
+      btn.title = `Stuck? Open the Help Desk (${helpDeskUsesLeft} use${helpDeskUsesLeft === 1 ? '' : 's'} left)`;
+    }
+  },
+
+  buildMaskedWordHint(word) {
+    const tokens = String(word || '').trim().split(/(\s+)/);
+    return tokens.map((tok) => {
+      if (/^\s+$/.test(tok)) return '   ';
+      const chars = tok.split('');
+      const letterIndices = [];
+      chars.forEach((ch, i) => {
+        if (/[a-zA-Z0-9]/.test(ch)) letterIndices.push(i);
+      });
+      const len = letterIndices.length;
+      if (len <= 1) return tok.toUpperCase();
+
+      const reveal = new Set();
+      reveal.add(letterIndices[0]);
+      if (len >= 5) reveal.add(letterIndices[len - 1]);
+      if (len >= 9) reveal.add(letterIndices[Math.floor(len / 2)]);
+
+      return chars.map((ch, i) => {
+        if (!/[a-zA-Z0-9]/.test(ch)) return ch;
+        return reveal.has(i) ? ch.toUpperCase() : '_';
+      }).join(' ');
+    }).join('');
+  },
+
+  getHelpDeskKeywords(word, meaning) {
+    const targetLower = String(word || '').toLowerCase();
+    const keywords = this.extractKeywords(meaning)
+      .filter((k) => k !== targetLower && !targetLower.includes(k) && !k.includes(targetLower));
+    keywords.sort((a, b) => b.length - a.length);
+    return keywords.slice(0, 4);
+  },
+
+  renderHelpMeters() {
+    const el = this.state.domCache.helpMetersEl;
+    if (!el) return;
+    el.innerHTML = '';
+    for (let i = 0; i < this.CONFIG.MAX_HELP_DESK_USES; i++) {
+      const dot = document.createElement('span');
+      dot.className = 's8-help-dot' + (i < this.state.helpDeskUsesLeft ? ' full' : '');
+      el.appendChild(dot);
+    }
+  },
+
+  openHelpDesk() {
+    const { domCache, phase, idx, sequence, helpDeskUsesLeft, helpUnlockedIdx } = this.state;
+    if (phase !== 'answer' || !domCache.helpOverlay) return;
+
+    const alreadyUnlockedHere = helpUnlockedIdx === idx;
+    if (!alreadyUnlockedHere) {
+      if (helpDeskUsesLeft <= 0) return;
+      this.state.helpDeskUsesLeft -= 1;
+      this.state.helpUnlockedIdx = idx;
+      this.saveHelpDeskState();
+      if (typeof AudioManager !== 'undefined') AudioManager.play('gem');
+    }
+
+    const word = sequence[idx] || '';
+    const meaning = this.getWordMeaning(word);
+    const letterCount = word.replace(/[^a-zA-Z0-9]/g, '').length;
+
+    if (domCache.helpSubEl) {
+      const left = this.state.helpDeskUsesLeft;
+      domCache.helpSubEl.textContent = left > 0
+        ? `Help Desk active — ${left} lifeline${left === 1 ? '' : 's'} remaining after this`
+        : 'Final lifeline active — 0 left after this card';
+    }
+    if (domCache.helpLengthEl) {
+      domCache.helpLengthEl.textContent = `${letterCount} letter${letterCount === 1 ? '' : 's'}`;
+    }
+    if (domCache.helpWordMaskEl) {
+      domCache.helpWordMaskEl.textContent = this.buildMaskedWordHint(word);
+    }
+    if (domCache.helpChipsEl) {
+      const clues = this.getHelpDeskKeywords(word, meaning);
+      domCache.helpChipsEl.innerHTML = '';
+      if (clues.length === 0) {
+        const chip = document.createElement('span');
+        chip.className = 's8-help-chip';
+        chip.textContent = 'Think back to the core science concept';
+        domCache.helpChipsEl.appendChild(chip);
+      } else {
+        clues.forEach((c) => {
+          const chip = document.createElement('span');
+          chip.className = 's8-help-chip';
+          chip.textContent = c;
+          domCache.helpChipsEl.appendChild(chip);
+        });
+      }
+    }
+
+    this.renderHelpMeters();
+
+    // Reset Quick Peek UI state for this card
+    this.clearHelpPeekTimers();
+    if (domCache.helpPeekBox) domCache.helpPeekBox.classList.remove('visible');
+    if (domCache.helpPeekBtn) {
+      const peekAlreadyUsed = this.state.helpPeekUsedIdx === idx;
+      domCache.helpPeekBtn.disabled = peekAlreadyUsed;
+      domCache.helpPeekBtn.textContent = peekAlreadyUsed ? '👀 Peek Used' : '👀 Quick Peek (3s)';
+    }
+
+    this.updateHelpDeskUI();
+    domCache.helpOverlay.classList.add('open');
+  },
+
+  clearHelpPeekTimers() {
+    if (this.state.helpPeekTimer) {
+      clearTimeout(this.state.helpPeekTimer);
+      this.state.helpPeekTimer = null;
+    }
+    if (this.state.helpPeekInterval) {
+      clearInterval(this.state.helpPeekInterval);
+      this.state.helpPeekInterval = null;
+    }
+  },
+
+  triggerHelpDeskPeek() {
+    const { domCache, sequence, idx, helpPeekUsedIdx } = this.state;
+    if (this.state.phase !== 'answer' || helpPeekUsedIdx === idx) return;
+
+    this.state.helpPeekUsedIdx = idx;
+    const word = sequence[idx] || '';
+    const meaning = this.getWordMeaning(word);
+
+    if (domCache.helpPeekBtn) {
+      domCache.helpPeekBtn.disabled = true;
+      domCache.helpPeekBtn.textContent = '👀 Peeking...';
+    }
+    if (domCache.helpPeekWordEl) domCache.helpPeekWordEl.textContent = word;
+    if (domCache.helpPeekMeaningEl) {
+      if (typeof window.renderScienceText === 'function') {
+        domCache.helpPeekMeaningEl.removeAttribute('data-raw-content');
+        domCache.helpPeekMeaningEl.setAttribute('data-raw-content', meaning || '');
+        window.renderScienceText(domCache.helpPeekMeaningEl);
+      } else {
+        domCache.helpPeekMeaningEl.textContent = meaning || '';
+      }
+    }
+    if (domCache.helpPeekBox) domCache.helpPeekBox.classList.add('visible');
+
+    let secs = 3;
+    if (domCache.helpPeekTimerEl) domCache.helpPeekTimerEl.textContent = `${secs}s`;
+    this.clearHelpPeekTimers();
+    this.state.helpPeekInterval = setInterval(() => {
+      secs -= 1;
+      if (secs > 0 && domCache.helpPeekTimerEl) {
+        domCache.helpPeekTimerEl.textContent = `${secs}s`;
+      }
+    }, 1000);
+
+    this.state.helpPeekTimer = setTimeout(() => {
+      this.clearHelpPeekTimers();
+      if (domCache.helpPeekBox) domCache.helpPeekBox.classList.remove('visible');
+      if (domCache.helpPeekBtn) domCache.helpPeekBtn.textContent = '👀 Peek Used';
+    }, 3000);
+  },
+
+  speakHelpDeskHint() {
+    const { sequence, idx } = this.state;
+    const word = sequence[idx] || '';
+    const meaning = this.getWordMeaning(word);
+    if (!word || typeof VoiceManager === 'undefined') return;
+    const firstLetter = word.trim().charAt(0).toUpperCase();
+    const letterCount = word.replace(/[^a-zA-Z0-9]/g, '').length;
+    const clues = this.getHelpDeskKeywords(word, meaning);
+    const cluePhrase = clues.length
+      ? `Key concepts: ${clues.join(', ')}.`
+      : 'Think back to the definition you just saw.';
+    VoiceManager.speak(`Hint: the word starts with ${firstLetter}, and has ${letterCount} letters. ${cluePhrase}`, {
+      force: true,
+      rate: 0.94
+    });
+  },
+
+  closeHelpDesk(opts = {}) {
+    const { restoreFocus = true } = opts;
+    this.clearHelpPeekTimers();
+    const { domCache } = this.state;
+    if (domCache.helpPeekBox) domCache.helpPeekBox.classList.remove('visible');
+    if (domCache.helpOverlay) domCache.helpOverlay.classList.remove('open');
+    if (typeof VoiceManager !== 'undefined') {
+      try { VoiceManager.stop(); } catch (_) {}
+    }
+    if (restoreFocus && this.state.phase === 'answer') {
+      if (domCache.wordInput && !domCache.wordInput.value.trim()) {
+        domCache.wordInput.focus();
+      } else if (domCache.meaningInput) {
+        domCache.meaningInput.focus();
+      }
+    }
+  },
+
   submitAnswer() {
     const { domCache, sequence, idx, isSecondChance, gameData } = this.state;
     const word = sequence[idx];
@@ -463,6 +771,8 @@ const Stage7Controller = {
             }
             this.renderRevealedAnswer(word, meaning);
             this.state.phase = 'next';
+            this.closeHelpDesk({ restoreFocus: false });
+            this.updateHelpDeskUI();
             if (domCache.mainBtn) {
               domCache.mainBtn.disabled = false;
               domCache.mainBtn.textContent = (idx === sequence.length - 1) ? 'Finish to Results' : 'Next';
@@ -528,6 +838,8 @@ const Stage7Controller = {
     this.renderRevealedAnswer(word, meaning);
 
     this.state.phase = 'next';
+    this.closeHelpDesk({ restoreFocus: false });
+    this.updateHelpDeskUI();
     if (domCache.mainBtn) {
       domCache.mainBtn.disabled = false;
       domCache.mainBtn.textContent = (idx === sequence.length - 1) ? 'Finish to Results' : 'Next';
