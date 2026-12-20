@@ -1,7 +1,7 @@
 // =====================================================================
 // FILE: sw.js (Osmosis Service Worker - Offline & PWA Engine)
 // =====================================================================
-const CACHE_NAME = 'osmosis-core-v8';
+const CACHE_NAME = 'osmosis-core-v9';
 
 // Core Application Shell: essential files for full offline play
 const PRECACHE_ASSETS = [
@@ -114,8 +114,14 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
-  // Skip socket.io and non-GET requests
-  if (request.method !== 'GET' || url.pathname.includes('/socket.io/')) {
+  // Skip socket.io, non-GET requests, and audio/Range streaming requests
+  // (bypassing Range keeps MP3 streaming & seeking smooth on Chrome/Safari)
+  if (
+    request.method !== 'GET' ||
+    url.pathname.includes('/socket.io/') ||
+    url.pathname.startsWith('/music/') ||
+    request.headers.get('range')
+  ) {
     return;
   }
 

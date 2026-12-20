@@ -609,25 +609,47 @@ const AudioManager = {
 };
 
 // =====================================================================
-// MusicManager: Real Audio Track Engine (MP3/OGG) with Auto-Ducking
+// MusicManager: Multi-Track Playlist Engine with Auto-Ducking
 // =====================================================================
-// Drop royalty-free tracks into:
-//   assets/music/menu.mp3     (Home, Setup, Library, Archives, Profile)
-//   assets/music/focus.mp3    (Stages 1–7 active play)
-//   assets/music/victory.mp3  (Stage 8 Hall of Fame & Results)
+// Plays real instrumental MP3 tracks from /music with:
+//   - Mood playlists (menu, focus, final, victory)
+//   - Seamless track & timestamp resume across page transitions
+//   - Automatic ducking whenever VoiceManager speaks
+//   - Clean first-gesture autoplay unlock for modern browsers
 const MusicManager = {
   enabledKey: 'osmosis_music_enabled',
   baseVolume: 0.28,
   duckVolume: 0.06,
   _audio: null,
   _currentMood: null,
+  _currentIndex: 0,
   _isDucked: false,
-  _unlocked: false,
+  _duckTimer: null,
+  _fadeRaf: null,
+  _waitingForGesture: false,
+  _unlockHandler: null,
 
-  TRACKS: {
-    menu: 'assets/music/menu.mp3',
-    focus: 'assets/music/focus.mp3',
-    victory: 'assets/music/victory.mp3'
+  PLAYLISTS: {
+    menu: [
+      'music/menu_page_tune1.mp3'
+    ],
+    focus: [
+      'music/core_game_stages and definintion_assimilition_stages_or game intro.mp3'
+    ],
+    hunt: [
+      'music/stem_hunt tune1.mp3'
+    ],
+    library: [
+      'music/dictionarylibrary and about page.mp3',
+      'music/possible_about_page musc.mp3'
+    ],
+    about: [
+      'music/possible_about_page musc.mp3',
+      'music/dictionarylibrary and about page.mp3'
+    ],
+    victory: [
+      'music/hall of fame . very good there..mp3'
+    ]
   },
 
   isEnabled: function () {
@@ -637,8 +659,12 @@ const MusicManager = {
 
   setEnabled: function (enabled) {
     localStorage.setItem(this.enabledKey, enabled ? 'true' : 'false');
-    if (!enabled) this.stop();
-    else this.startForCurrentPage();
+    if (!enabled) {
+      this._removeUnlockListeners();
+      this.stop();
+    } else {
+      this.startForCurrentPage();
+    }
     this._updateToggleBtn();
   },
 
@@ -649,136 +675,310 @@ const MusicManager = {
   },
 
   getMoodForPage: function () {
-    const f = (window.location.pathname.split('/').pop() || '01_home_menu.html').toLowerCase();
+    const f = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
     if (f.includes('10b_stage8_complete') || f.includes('11_results') || f.includes('multiplayer_results') || f.includes('hall_of_fame')) {
       return 'victory';
     }
-    if (f.includes('stage') || f.includes('word_hunt')) {
+    if (f.includes('word_hunt') || f.includes('10_stage8_recall_test') || f.includes('10c_review_desk')) {
+      return 'hunt';
+    }
+    if (f.includes('module_about')) {
+      return 'about';
+    }
+    if (f.includes('module_library') || f.includes('module_archives') || f.includes('module_profile')) {
+      return 'library';
+    }
+    if (f.includes('stage')) {
       return 'focus';
     }
+    // Includes index.html, 01_home_menu.html, 02_campaign_setup.html, 02b_personal_study_setup.html, multiplayer_lobby.html
     return 'menu';
+  },
+
+  _saveState: function () {
+    if (!this._audio || !this._currentMood) return;
+    try {
+      sessionStorage.setItem(`osmosis_bgm_idx_${this._currentMood}`, String(this._currentIndex));
+      if (!Number.isNaN(this._audio.currentTime) && this._audio.currentTime > 0) {
+        sessionStorage.setItem(`osmosis_bgm_pos_${this._currentMood}`, String(this._audio.currentTime));
+      }
+    } catch (_) {}
+  },
+
+  _clearSavedPos: function (mood) {
+    try { sessionStorage.removeItem(`osmosis_bgm_pos_${mood}`); } catch (_) {}
+  },
+
+  _removeUnlockListeners: function () {
+    this._waitingForGesture = false;
+    if (this._unlockHandler) {
+      ['pointerdown', 'touchstart', 'click', 'keydown'].forEach((evt) => {
+        document.removeEventListener(evt, this._unlockHandler, true);
+      });
+      this._unlockHandler = null;
+    }
+  },
+
+  _attachUnlockListeners: function () {
+    if (this._waitingForGesture) return;
+    this._waitingForGesture = true;
+    this._unlockHandler = () => {
+      this._removeUnlockListeners();
+      if (this.isEnabled() && this._audio && this._audio.paused) {
+        this._audio.play().then(() => this._updateToggleBtn()).catch(() => {});
+      }
+      this._updateToggleBtn();
+    };
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach((evt) => {
+      document.addEventListener(evt, this._unlockHandler, { capture: true, passive: true });
+    });
+  },
+
+  _fadeTo: function (targetVol, ms = 280) {
+    if (!this._audio) return;
+    if (this._fadeRaf) {
+      cancelAnimationFrame(this._fadeRaf);
+      this._fadeRaf = null;
+    }
+    const audio = this._audio;
+    const startVol = audio.volume;
+    const clampedTarget = Math.max(0, Math.min(1, targetVol));
+    if (Math.abs(clampedTarget - startVol) < 0.01) {
+      try { audio.volume = clampedTarget; } catch (_) {}
+      return;
+    }
+    const startTs = performance.now();
+    const step = (now) => {
+      if (this._audio !== audio) return;
+      const p = Math.min(1, (now - startTs) / ms);
+      try { audio.volume = startVol + (clampedTarget - startVol) * p; } catch (_) {}
+      if (p < 1) {
+        this._fadeRaf = requestAnimationFrame(step);
+      } else {
+        this._fadeRaf = null;
+      }
+    };
+    this._fadeRaf = requestAnimationFrame(step);
+  },
+
+  _playIndex: function (mood, index, resumeTime = 0) {
+    const list = this.PLAYLISTS[mood];
+    if (!list || list.length === 0) return;
+
+    const safeIdx = ((index % list.length) + list.length) % list.length;
+    const src = encodeURI(list[safeIdx]);
+
+    this.stop();
+    this._currentMood = mood;
+    this._currentIndex = safeIdx;
+    try { sessionStorage.setItem(`osmosis_bgm_idx_${mood}`, String(safeIdx)); } catch (_) {}
+
+    const audio = new Audio(src);
+    audio.loop = list.length === 1;
+    audio.preload = 'auto';
+    audio.volume = this._isDucked ? this.duckVolume : this.baseVolume;
+
+    if (resumeTime > 0) {
+      audio.addEventListener('loadedmetadata', () => {
+        if (this._audio === audio && Number.isFinite(audio.duration) && resumeTime < audio.duration - 1.5) {
+          try { audio.currentTime = resumeTime; } catch (_) {}
+        }
+      }, { once: true });
+    }
+
+    audio.addEventListener('ended', () => {
+      if (this._audio !== audio || !this.isEnabled()) return;
+      this._clearSavedPos(mood);
+      this._playIndex(mood, safeIdx + 1, 0);
+    });
+
+    // If a track fails to load, silently try the next track once
+    audio.addEventListener('error', () => {
+      if (this._audio === audio) {
+        this._audio = null;
+        if (list.length > 1 && safeIdx < list.length - 1) {
+          this._playIndex(mood, safeIdx + 1, 0);
+        }
+      }
+    }, { once: true });
+
+    this._audio = audio;
+    const playAttempt = audio.play();
+    if (playAttempt && typeof playAttempt.then === 'function') {
+      playAttempt
+        .then(() => {
+          this._removeUnlockListeners();
+          this._updateToggleBtn();
+        })
+        .catch(() => {
+          // Browser blocked autoplay until first user gesture
+          this._attachUnlockListeners();
+          this._updateToggleBtn();
+        });
+    }
   },
 
   startForCurrentPage: function () {
     if (typeof window === 'undefined' || !this.isEnabled()) return;
     const mood = this.getMoodForPage();
-    const src = this.TRACKS[mood];
-    if (!src) return;
+    const list = this.PLAYLISTS[mood];
+    if (!list || list.length === 0) return;
 
     if (this._audio && this._currentMood === mood && !this._audio.paused) return;
 
-    this.stop();
-    this._currentMood = mood;
+    let savedIdx = 0;
+    let savedPos = 0;
+    try {
+      const idxRaw = parseInt(sessionStorage.getItem(`osmosis_bgm_idx_${mood}`), 10);
+      if (!Number.isNaN(idxRaw)) savedIdx = idxRaw % list.length;
+      const posRaw = parseFloat(sessionStorage.getItem(`osmosis_bgm_pos_${mood}`));
+      if (!Number.isNaN(posRaw) && posRaw > 0) savedPos = posRaw;
+    } catch (_) {}
 
-    const audio = new Audio(src);
-    audio.loop = mood !== 'victory';
-    audio.preload = 'auto';
-    audio.volume = this._isDucked ? this.duckVolume : this.baseVolume;
+    this._playIndex(mood, savedIdx, savedPos);
+  },
 
-    // Resume seamlessly across pages if same mood
-    const saved = sessionStorage.getItem(`osmosis_bgm_pos_${mood}`);
-    if (saved) {
-      const t = parseFloat(saved);
-      if (!Number.isNaN(t) && t > 0) {
-        audio.addEventListener('loadedmetadata', () => {
-          if (t < audio.duration - 1) audio.currentTime = t;
-        }, { once: true });
-      }
-    }
-
-    // Fail silently if track file hasn't been added yet (no broken console noise)
-    audio.addEventListener('error', () => {
-      if (this._audio === audio) this._audio = null;
-    }, { once: true });
-
-    this._audio = audio;
-    const playAttempt = audio.play();
-    if (playAttempt && typeof playAttempt.catch === 'function') {
-      playAttempt.catch(() => {
-        // Browser blocked autoplay before first gesture — unlock on first tap
-        if (!this._unlocked) {
-          const unlock = () => {
-            this._unlocked = true;
-            if (this.isEnabled() && this._audio && this._audio.paused) {
-              this._audio.play().catch(() => {});
-            }
-          };
-          document.addEventListener('pointerdown', unlock, { once: true });
-          document.addEventListener('keydown', unlock, { once: true });
-        }
-      });
-    }
+  nextTrack: function () {
+    if (!this.isEnabled()) return;
+    const mood = this._currentMood || this.getMoodForPage();
+    const list = this.PLAYLISTS[mood];
+    if (!list || list.length < 2) return;
+    this._clearSavedPos(mood);
+    this._playIndex(mood, this._currentIndex + 1, 0);
   },
 
   stop: function () {
+    if (this._fadeRaf) {
+      cancelAnimationFrame(this._fadeRaf);
+      this._fadeRaf = null;
+    }
     if (this._audio) {
+      this._saveState();
       try {
-        if (this._currentMood && !Number.isNaN(this._audio.currentTime)) {
-          sessionStorage.setItem(`osmosis_bgm_pos_${this._currentMood}`, String(this._audio.currentTime));
-        }
         this._audio.pause();
+        this._audio.src = '';
       } catch (_) {}
       this._audio = null;
     }
   },
 
   duck: function (shouldDuck) {
-    this._isDucked = Boolean(shouldDuck);
-    if (!this._audio) return;
-    try {
-      this._audio.volume = this._isDucked ? this.duckVolume : this.baseVolume;
-    } catch (_) {}
+    if (this._duckTimer) {
+      clearTimeout(this._duckTimer);
+      this._duckTimer = null;
+    }
+    if (shouldDuck) {
+      this._isDucked = true;
+      this._fadeTo(this.duckVolume, 180);
+    } else {
+      // Short debounce avoids volume flicker when VoiceManager cancels & immediately re-speaks
+      this._duckTimer = setTimeout(() => {
+        this._isDucked = false;
+        this._fadeTo(this.baseVolume, 420);
+        this._duckTimer = null;
+      }, 140);
+    }
   },
 
   _updateToggleBtn: function () {
     const btn = document.getElementById('osmosis-music-toggle');
+    const nextBtn = document.getElementById('osmosis-music-next');
     if (!btn) return;
     const on = this.isEnabled();
+    const waiting = on && this._waitingForGesture;
     btn.textContent = on ? '🎵' : '🔇';
-    btn.title = on ? 'Mute background music' : 'Play background music';
+    btn.title = waiting ? 'Tap anywhere (or here) to start music' : (on ? 'Mute background music' : 'Play background music');
     btn.setAttribute('aria-label', btn.title);
-    btn.style.opacity = on ? '0.92' : '0.55';
+    btn.style.opacity = on ? '0.96' : '0.58';
+    btn.style.boxShadow = waiting
+      ? '0 0 0 4px rgba(79,70,229,0.28), 0 4px 14px rgba(15,23,42,0.18)'
+      : '0 4px 14px rgba(15,23,42,0.14)';
+
+    if (nextBtn) {
+      const mood = this._currentMood || this.getMoodForPage();
+      const hasMultiple = (this.PLAYLISTS[mood] || []).length > 1;
+      nextBtn.style.display = (on && hasMultiple) ? 'flex' : 'none';
+    }
   },
 
   injectToggle: function () {
     if (typeof document === 'undefined' || !document.body) return;
-    if (document.getElementById('osmosis-music-toggle')) return;
-    const btn = document.createElement('button');
-    btn.id = 'osmosis-music-toggle';
-    btn.type = 'button';
-    btn.style.cssText = [
+    if (document.getElementById('osmosis-music-dock')) return;
+
+    const dock = document.createElement('div');
+    dock.id = 'osmosis-music-dock';
+    dock.style.cssText = [
       'position:fixed',
       'bottom:16px',
       'right:16px',
       'z-index:9400',
-      'width:42px',
-      'height:42px',
+      'display:flex',
+      'align-items:center',
+      'gap:6px'
+    ].join(';');
+
+    const baseBtnStyle = [
       'border-radius:999px',
       'border:1px solid rgba(30,27,75,0.16)',
-      'background:rgba(255,255,255,0.82)',
+      'background:rgba(255,255,255,0.85)',
       'backdrop-filter:blur(10px)',
       '-webkit-backdrop-filter:blur(10px)',
       'box-shadow:0 4px 14px rgba(15,23,42,0.14)',
       'cursor:pointer',
-      'font-size:1.1rem',
       'display:flex',
       'align-items:center',
       'justify-content:center',
-      'transition:transform 0.15s ease, opacity 0.15s ease'
+      'transition:transform 0.15s ease, opacity 0.15s ease, box-shadow 0.25s ease',
+      'touch-action:manipulation'
     ].join(';');
-    btn.addEventListener('click', () => this.toggle());
-    document.body.appendChild(btn);
+
+    const nextBtn = document.createElement('button');
+    nextBtn.id = 'osmosis-music-next';
+    nextBtn.type = 'button';
+    nextBtn.textContent = '⏭';
+    nextBtn.title = 'Next music track';
+    nextBtn.setAttribute('aria-label', 'Next music track');
+    nextBtn.style.cssText = `${baseBtnStyle};width:34px;height:34px;font-size:0.85rem;display:none;`;
+    nextBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.nextTrack();
+    });
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.id = 'osmosis-music-toggle';
+    toggleBtn.type = 'button';
+    toggleBtn.style.cssText = `${baseBtnStyle};width:42px;height:42px;font-size:1.1rem;`;
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (this.isEnabled() && this._waitingForGesture && this._audio && this._audio.paused) {
+        this._removeUnlockListeners();
+        this._audio.play().then(() => this._updateToggleBtn()).catch(() => {});
+        return;
+      }
+      this.toggle();
+    });
+
+    dock.appendChild(nextBtn);
+    dock.appendChild(toggleBtn);
+    document.body.appendChild(dock);
     this._updateToggleBtn();
   }
 };
 
 if (typeof window !== 'undefined') {
   window.MusicManager = MusicManager;
-  window.addEventListener('beforeunload', () => MusicManager.stop());
-  window.addEventListener('load', () => {
+  const saveMusic = () => MusicManager._saveState();
+  window.addEventListener('pagehide', saveMusic);
+  window.addEventListener('beforeunload', saveMusic);
+  const bootMusic = () => {
     MusicManager.injectToggle();
     MusicManager.startForCurrentPage();
-  });
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootMusic);
+  } else {
+    bootMusic();
+  }
 }
 
 // =====================================================================
@@ -895,6 +1095,7 @@ const VoiceManager = {
     utterance.onend = (e) => {
       this._isPaused = false;
       this._currentUtterance = null;
+      if (typeof MusicManager !== 'undefined') MusicManager.duck(false);
       if (options.onend) options.onend(e);
     };
 
@@ -905,6 +1106,7 @@ const VoiceManager = {
       }
       this._isPaused = false;
       this._currentUtterance = null;
+      if (typeof MusicManager !== 'undefined') MusicManager.duck(false);
       if (options.onerror) options.onerror(e);
     };
 
@@ -913,8 +1115,10 @@ const VoiceManager = {
         if (this.synth.paused) {
           this.synth.resume();
         }
+        if (typeof MusicManager !== 'undefined') MusicManager.duck(true);
         this.synth.speak(utterance);
       } catch (err) {
+        if (typeof MusicManager !== 'undefined') MusicManager.duck(false);
         console.warn('VoiceManager speak error:', err);
         if (options.onerror) options.onerror(err);
       }
@@ -931,6 +1135,7 @@ const VoiceManager = {
   stop: function () {
     this._isPaused = false;
     this._currentUtterance = null;
+    if (typeof MusicManager !== 'undefined') MusicManager.duck(false);
     if (this._resumeWatchdog) {
       clearTimeout(this._resumeWatchdog);
       this._resumeWatchdog = null;
