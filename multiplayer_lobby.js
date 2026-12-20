@@ -54,9 +54,19 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   let currentMode = 'host';
-  let currentRoomId = generateRoomCode();
+  const savedHostRoom = (() => {
+    try {
+      const r = (sessionStorage.getItem('osmosis_host_room_id') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      return r.length === 6 ? r : '';
+    } catch (_) {
+      return '';
+    }
+  })();
+  let currentRoomId = savedHostRoom || generateRoomCode();
+  try { sessionStorage.setItem('osmosis_host_room_id', currentRoomId); } catch (_) {}
   let joinedRoomId = null;
   let roomPlayers = [];
+  let pendingJoinCode = null;
 
   if (roomIdEl) roomIdEl.textContent = currentRoomId;
 
@@ -202,13 +212,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (confirmJoinBtn) {
       confirmJoinBtn.disabled = true;
-      confirmJoinBtn.textContent = 'Connecting...';
+      confirmJoinBtn.textContent = socket.connected ? 'Joining...' : 'Connecting to server...';
     }
+    if (!socket.connected) {
+      pendingJoinCode = clean;
+      return;
+    }
+    pendingJoinCode = null;
     socket.emit('join_room', { roomId: clean, clientId, username, avatar });
   }
 
   function switchToHost() {
     if (currentMode === 'host') return;
+    pendingJoinCode = null;
     if (joinedRoomId) {
       emitLeave(joinedRoomId);
       resetGuestUI();
@@ -219,6 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
     hostSection.style.display = 'block';
     joinSection.style.display = 'none';
     currentRoomId = generateRoomCode();
+    try { sessionStorage.setItem('osmosis_host_room_id', currentRoomId); } catch (_) {}
     roomPlayers = [];
     renderPlayers([]);
     emitCreateHostRoom();
@@ -227,6 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function switchToJoin() {
     if (currentMode === 'join') return;
     if (currentRoomId) emitLeave(currentRoomId);
+    try { sessionStorage.removeItem('osmosis_host_room_id'); } catch (_) {}
     currentMode = 'join';
     modeJoin.classList.add('active');
     modeHost.classList.remove('active');
@@ -259,6 +277,7 @@ document.addEventListener('DOMContentLoaded', () => {
     backMenuBtn.addEventListener('click', () => {
       const activeRoom = currentMode === 'host' ? currentRoomId : joinedRoomId;
       if (activeRoom) emitLeave(activeRoom);
+      try { sessionStorage.removeItem('osmosis_host_room_id'); } catch (_) {}
       if (typeof sharedState.leaveMultiplayerRoom === 'function') {
         sharedState.leaveMultiplayerRoom();
       }
@@ -268,12 +287,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   try {
     if (typeof io !== 'undefined') {
-      socket = io({ reconnectionAttempts: 8, reconnectionDelay: 1000 });
+      socket = io({ reconnectionAttempts: 12, reconnectionDelay: 1000 });
 
       socket.on('connect', () => {
         setConnStatus('Connected', 'ok');
         if (currentMode === 'host') {
           emitCreateHostRoom();
+        } else if (pendingJoinCode) {
+          const code = pendingJoinCode;
+          pendingJoinCode = null;
+          socket.emit('join_room', { roomId: code, clientId, username, avatar });
         } else if (joinedRoomId) {
           socket.emit('join_room', { roomId: joinedRoomId, clientId, username, avatar });
         }
@@ -324,6 +347,7 @@ document.addEventListener('DOMContentLoaded', () => {
       socket.on('game_started', (data) => {
         const activeRoom = (data && data.roomId) || (currentMode === 'host' ? currentRoomId : joinedRoomId);
         if (!activeRoom) return;
+        try { sessionStorage.removeItem('osmosis_host_room_id'); } catch (_) {}
         if (typeof sharedState.clearGameSession === 'function') {
           sharedState.clearGameSession(true, false);
         }
@@ -359,8 +383,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (invitedRoom && invitedRoom.length >= 4) {
         switchToJoin();
         if (joinInput) joinInput.value = invitedRoom;
-        if (socket.connected) attemptJoin(invitedRoom);
-        else socket.once('connect', () => attemptJoin(invitedRoom));
+        attemptJoin(invitedRoom);
       }
     } else {
       setConnStatus('Server offline', 'err');

@@ -131,8 +131,9 @@ app.get('/api/version', (_req, res) => {
 // Room Data Storage (in-memory)
 const rooms = {};
 const disconnectTimers = new Map(); // key: `${roomId}:${playerKey}` -> timeoutId
-const WAITING_GRACE_MS = 30000;
-const PLAYING_GRACE_MS = 90000;
+const WAITING_GRACE_MS = 10 * 60 * 1000; // 10 min so mobile hosts switching to WhatsApp never lose their room
+const PLAYING_GRACE_MS = 5 * 60 * 1000;  // 5 min for slow mobile connections & page transitions
+const ROOM_IDLE_TTL_MS = 30 * 60 * 1000; // Clean up abandoned rooms after 30 min
 const MAX_PLAYERS = 10;
 const MAX_ROOMS = 200;
 const MAX_SCORE = 25000;
@@ -245,6 +246,7 @@ io.on('connection', (socket) => {
     }
     if (existing && clientId && existing.hostClientId === clientId) {
       // Idempotent reconnect by the same host
+      existing.lastActiveAt = Date.now();
       const hostPlayer = findPlayer(existing, socket.id, clientId, username);
       if (hostPlayer) {
         clearGraceTimer(roomId, getPlayerKey(hostPlayer));
@@ -279,7 +281,8 @@ io.on('connection', (socket) => {
       hostClientId: clientId,
       players: [hostPlayer],
       status: 'waiting',
-      createdAt: Date.now()
+      createdAt: Date.now(),
+      lastActiveAt: Date.now()
     };
 
     socket.join(roomId);
@@ -298,9 +301,10 @@ io.on('connection', (socket) => {
 
     const room = rooms[roomId];
     if (!room) {
-      socket.emit('error_message', `Room not found (${roomId || 'EMPTY'}). Check the code or ask the host to create a room.`);
+      socket.emit('error_message', `Room "${roomId || 'EMPTY'}" was not found. The host must keep the lobby open (or the server just restarted). Ask the host to check their code.`);
       return;
     }
+    room.lastActiveAt = Date.now();
 
     let player = findPlayer(room, socket.id, clientId, username);
     const isNewPlayer = !player;
@@ -389,6 +393,7 @@ io.on('connection', (socket) => {
 
     if (!player) return;
 
+    room.lastActiveAt = Date.now();
     clearGraceTimer(roomId, getPlayerKey(player));
     player.id = socket.id;
     player.connected = true;
@@ -556,6 +561,21 @@ io.on('connection', (socket) => {
     }
   });
 });
+
+// Periodic cleanup of abandoned rooms so RAM stays clean
+setInterval(() => {
+  const now = Date.now();
+  for (const roomId of Object.keys(rooms)) {
+    const room = rooms[roomId];
+    const anyConnected = room.players.some((p) => p.connected);
+    const lastActive = room.lastActiveAt || room.createdAt || now;
+    if (!anyConnected && now - lastActive > ROOM_IDLE_TTL_MS) {
+      for (const p of room.players) clearGraceTimer(roomId, getPlayerKey(p));
+      delete rooms[roomId];
+      console.log(`[TTL CLEANUP] Deleted idle room: ${roomId}`);
+    }
+  }
+}, 5 * 60 * 1000).unref();
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
