@@ -1,7 +1,7 @@
 // =====================================================================
 // FILE: sw.js (Osmosis Service Worker - Offline & PWA Engine)
 // =====================================================================
-const CACHE_NAME = 'osmosis-core-v7';
+const CACHE_NAME = 'osmosis-core-v8';
 
 // Core Application Shell: essential files for full offline play
 const PRECACHE_ASSETS = [
@@ -110,7 +110,6 @@ self.addEventListener('activate', (event) => {
 
 // 3. FETCH: Network-First for HTML/JS/CSS so updates ship immediately;
 //           Stale-While-Revalidate for heavy static media assets.
-// 3. FETCH: Instant Stale-While-Revalidate (0ms Cache Response with background refresh)
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
@@ -125,9 +124,35 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-While-Revalidate Strategy for ALL Same-Origin Assets (HTML, JS, CSS, Media)
-  // 1. Return cached copy immediately (0ms instant page transitions)
-  // 2. Fetch fresh copy in background and update the cache silently
+  const isCodeAsset =
+    request.mode === 'navigate' ||
+    /\.(html|js|css)$/i.test(url.pathname) ||
+    url.pathname === '/';
+
+  // Network-First for HTML/JS/CSS so pushed updates appear on the VERY FIRST visit
+  if (isCodeAsset) {
+    event.respondWith(
+      fetch(request.url, { cache: 'no-store' })
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const clone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return networkResponse;
+        })
+        .catch(() =>
+          caches.match(request, { ignoreSearch: true }).then((cachedResponse) => {
+            if (cachedResponse) return cachedResponse;
+            if (request.mode === 'navigate' || (request.headers.get('accept') && request.headers.get('accept').includes('text/html'))) {
+              return caches.match('./01_home_menu.html') || caches.match('./index.html');
+            }
+          })
+        )
+    );
+    return;
+  }
+
+  // Stale-While-Revalidate for heavy static media assets (images, video, JSON, audio)
   event.respondWith(
     caches.match(request, { ignoreSearch: true }).then((cachedResponse) => {
       const fetchPromise = fetch(request)
@@ -140,20 +165,11 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => null);
 
-      // Return cached version immediately if available (Instantaneous Transition!)
       if (cachedResponse) {
         return cachedResponse;
       }
 
-      // If not in cache, wait for network response
-      return fetchPromise.then((networkResponse) => {
-        if (networkResponse) return networkResponse;
-
-        // Offline Fallback for navigation requests
-        if (request.mode === 'navigate' || (request.headers.get('accept') && request.headers.get('accept').includes('text/html'))) {
-          return caches.match('./01_home_menu.html') || caches.match('./index.html');
-        }
-      });
+      return fetchPromise;
     })
   );
 });
