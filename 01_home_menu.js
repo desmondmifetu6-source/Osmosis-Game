@@ -112,18 +112,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 6. Play Friends Logic (Local or Online)
+  // 6. Play Physical/Manual opens directly without a popup
   const playFriendsBtn = document.getElementById('play-friends-btn');
   const multiplayerBtn = document.getElementById('multiplayer-btn');
   const friendsOverlay = document.getElementById('friends-popup-overlay');
   const friendsContinueBtn = document.getElementById('friends-popup-continue');
 
-  if (playFriendsBtn && friendsOverlay) {
+  if (playFriendsBtn) {
     playFriendsBtn.addEventListener('click', () => {
-      friendsOverlay.classList.add('active');
+      navigate('module_play_physical.html');
     });
+  }
 
-    // Close when clicking outside the popup
+  if (friendsOverlay) {
     friendsOverlay.addEventListener('click', (e) => {
       if (e.target === friendsOverlay) {
         friendsOverlay.classList.remove('active');
