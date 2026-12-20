@@ -649,54 +649,22 @@
       justify-content: space-between;
       align-items: center;
     }
-    .s8-help-word-mask {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 1.55rem;
-      font-weight: 800;
-      letter-spacing: 0.18em;
-      color: #1e1b4b;
-      text-align: center;
-      padding: 0.45rem 0.25rem;
-      word-break: break-word;
-    }
-    .s8-help-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-    }
-    .s8-help-chip {
-      background: #eef2ff;
-      border: 1px solid #c7d2fe;
-      color: #3730a3;
-      font-size: 0.9rem;
-      font-weight: 700;
-      padding: 0.35rem 0.8rem;
-      border-radius: 999px;
-    }
-    .s8-help-peek-box {
-      display: none;
-      background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%);
-      border: 1.5px solid #fbbf24;
-      border-radius: 16px;
-      padding: 1rem 1.15rem;
-      text-align: center;
-    }
-    .s8-help-peek-box.visible {
-      display: block;
-    }
-    .s8-help-peek-word {
-      font-size: 1.35rem;
+    .s8-help-full-word {
+      font-size: clamp(1.5rem, 3.8vw, 2.2rem);
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 1.5px;
+      letter-spacing: 2px;
       color: #4f46e5;
-      margin-bottom: 0.4rem;
+      margin: 0 0 0.85rem;
+      line-height: 1.2;
+      word-break: break-word;
     }
-    .s8-help-peek-meaning {
-      font-size: 0.98rem;
-      line-height: 1.65;
+    .s8-help-full-meaning {
+      font-size: 1.12rem;
+      line-height: 1.8;
       color: #1e1b4b;
-      text-align: left;
+      margin: 0;
+      word-break: break-word;
     }
     .s8-help-actions {
       display: flex;
@@ -898,35 +866,18 @@
 
       <div class="s8-help-section">
         <div class="s8-help-label">
-          <span>Word Blueprint</span>
-          <span id="s8-help-length">0 letters</span>
-        </div>
-        <div id="s8-help-word-mask" class="s8-help-word-mask">_ _ _ _</div>
-      </div>
-
-      <div class="s8-help-section">
-        <div class="s8-help-label">
-          <span>Key Concept Clues</span>
+          <span>Word &amp; Definition</span>
           <span class="s8-help-meters" id="s8-help-meters" aria-hidden="true"></span>
         </div>
-        <div id="s8-help-chips" class="s8-help-chips"></div>
-      </div>
-
-      <div id="s8-help-peek-box" class="s8-help-peek-box">
-        <div class="s8-help-label" style="color: #b45309;">
-          <span>Quick Peek</span>
-          <span id="s8-help-peek-timer">3s</span>
-        </div>
-        <div id="s8-help-peek-word" class="s8-help-peek-word"></div>
-        <div id="s8-help-peek-meaning" class="s8-help-peek-meaning"></div>
+        <div id="s8-help-full-word" class="s8-help-full-word"></div>
+        <p id="s8-help-full-meaning" class="s8-help-full-meaning"></p>
       </div>
 
       <div class="s8-help-actions">
-        <button type="button" id="s8-help-speak-btn" class="s8-help-action-btn">🔊 Hear Hint</button>
-        <button type="button" id="s8-help-peek-btn" class="s8-help-action-btn peek">👀 Quick Peek (3s)</button>
+        <button type="button" id="s8-help-speak-btn" class="s8-help-action-btn">🔊 Read Aloud</button>
       </div>
 
-      <button type="button" id="s8-help-resume-btn" class="s8-help-footer-btn">Got It — Back to Answering</button>
+      <button type="button" id="s8-help-resume-btn" class="s8-help-footer-btn">Got It — Back to Test</button>
     </div>
   </div>
 
