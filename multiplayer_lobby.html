@@ -307,7 +307,7 @@
       <div id="host-section">
         <div class="mp-label">Room Code</div>
         <div class="room-code-display" id="room-id">------</div>
-        <button id="copy-invite-btn" type="button" class="mp-btn">Copy Invite Link</button>
+        <button id="copy-invite-btn" type="button" class="mp-btn" disabled>Creating Room...</button>
         <p id="invite-status" class="mp-hint">Share this code or link with your competitors.</p>
 
         <div class="player-list" id="host-player-list">
@@ -326,7 +326,7 @@
       <!-- JOIN SECTION -->
       <div id="join-section">
         <div class="mp-label">Enter 6-Character Room Code</div>
-        <input type="text" id="join-code-input" class="mp-input" placeholder="ABC123" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <input type="text" id="join-code-input" class="mp-input" placeholder="ABC123" maxlength="120" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <button id="confirm-join-btn" type="button" class="mp-btn primary">Join Room</button>
 
         <div id="guest-status-container" style="display: none; margin-top: 0.75rem;">

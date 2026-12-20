@@ -65,10 +65,16 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentRoomId = savedHostRoom || generateRoomCode();
   try { sessionStorage.setItem('osmosis_host_room_id', currentRoomId); } catch (_) {}
   let joinedRoomId = null;
+  let hostRoomConfirmed = false;
   let roomPlayers = [];
   let pendingJoinCode = null;
 
-  if (roomIdEl) roomIdEl.textContent = currentRoomId;
+  // Never show an unconfirmed code — wait until the server replies with room_created
+  if (roomIdEl) roomIdEl.textContent = '------';
+  if (copyInviteBtn) {
+    copyInviteBtn.disabled = true;
+    copyInviteBtn.textContent = 'Creating Room...';
+  }
 
   const urlParams = new URLSearchParams(window.location.search);
   const invitedRoom = (urlParams.get('room') || sessionStorage.getItem('osmosis_pending_room') || '')
@@ -142,6 +148,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function copyInvite() {
+    if (!hostRoomConfirmed || !currentRoomId) return;
     const basePath = window.location.href.replace(/multiplayer_lobby\.html.*$/i, '');
     const inviteUrl = `${basePath}index.html?room=${encodeURIComponent(currentRoomId)}`;
     const fallbackCopy = () => {
@@ -194,18 +201,31 @@ document.addEventListener('DOMContentLoaded', () => {
     socket.emit('leave_room', { roomId: roomToLeave, clientId, username });
   }
 
+  function extractRoomCode(raw) {
+    const str = String(raw || '').trim();
+    const match = str.match(/[?&]room=([a-zA-Z0-9]+)/i);
+    const candidate = match ? match[1] : str;
+    return candidate.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  }
+
   function emitCreateHostRoom() {
     if (!socket) return;
-    if (roomIdEl) roomIdEl.textContent = currentRoomId;
+    hostRoomConfirmed = false;
+    if (roomIdEl) roomIdEl.textContent = '------';
+    if (copyInviteBtn) {
+      copyInviteBtn.disabled = true;
+      copyInviteBtn.textContent = 'Creating Room...';
+    }
     socket.emit('create_room', { roomId: currentRoomId, clientId, username, avatar });
   }
 
   function attemptJoin(rawCode) {
-    const clean = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const clean = extractRoomCode(rawCode);
     if (clean.length < 4) {
       notify('Invalid Code', 'Enter the 6-character room code shared by the host.');
       return;
     }
+    if (joinInput) joinInput.value = clean;
     if (!socket) {
       notify('Server Unavailable', 'Live multiplayer requires the Node server to be running.');
       return;
@@ -312,7 +332,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
       socket.on('room_created', (data) => {
         if (data && data.roomId) currentRoomId = data.roomId;
+        hostRoomConfirmed = true;
+        try { sessionStorage.setItem('osmosis_host_room_id', currentRoomId); } catch (_) {}
         if (roomIdEl) roomIdEl.textContent = currentRoomId;
+        if (copyInviteBtn) {
+          copyInviteBtn.disabled = false;
+          copyInviteBtn.textContent = 'Copy Invite Link';
+        }
         renderPlayers(data?.players || []);
       });
 

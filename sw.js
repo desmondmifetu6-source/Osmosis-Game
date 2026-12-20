@@ -1,7 +1,7 @@
 // =====================================================================
 // FILE: sw.js (Osmosis Service Worker - Offline & PWA Engine)
 // =====================================================================
-const CACHE_NAME = 'osmosis-core-v15';
+const CACHE_NAME = 'osmosis-core-v16';
 
 // Core Application Shell: essential files for full offline play
 const PRECACHE_ASSETS = [

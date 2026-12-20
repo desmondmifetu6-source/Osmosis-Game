@@ -123,6 +123,20 @@ app.get('/health', (_req, res) => {
   res.json({ ok: true, rooms: Object.keys(rooms).length });
 });
 
+// Safe read-only check so clients/diagnostics can confirm a room exists without leaking player info
+app.get('/api/room/:code', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const code = cleanRoomId(req.params.code);
+  const room = rooms[code];
+  if (!room) return res.json({ exists: false, roomId: code });
+  return res.json({
+    exists: true,
+    roomId: code,
+    status: room.status,
+    playerCount: room.players.length
+  });
+});
+
 app.get('/api/version', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.json({ version: SERVER_START_TIME });
@@ -262,6 +276,11 @@ io.on('connection', (socket) => {
       return;
     }
 
+    if (existing && clientId && existing.hostClientId !== clientId) {
+      socket.emit('error_message', 'That room code is already in use. Please try again.');
+      return;
+    }
+
     const hostPlayer = {
       id: socket.id,
       clientId,
@@ -301,7 +320,8 @@ io.on('connection', (socket) => {
 
     const room = rooms[roomId];
     if (!room) {
-      socket.emit('error_message', `Room "${roomId || 'EMPTY'}" was not found. The host must keep the lobby open (or the server just restarted). Ask the host to check their code.`);
+      console.warn(`[JOIN FAILED] Room "${roomId}" not found. Active rooms: ${Object.keys(rooms).length}`);
+      socket.emit('error_message', `Room "${roomId || 'EMPTY'}" was not found. Make sure both players are on the same site, the host sees "Connected", and the host keeps their room open.`);
       return;
     }
     room.lastActiveAt = Date.now();
