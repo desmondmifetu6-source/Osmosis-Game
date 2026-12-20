@@ -12,24 +12,26 @@
     rel="stylesheet">
   <style>
     /* =====================================================================
-       OSMOSIS — PLAY PHYSICAL CINEMATIC SHOWCASE
-       Modern editorial showcase built from the real 6-in-1 STEM Dictionary
+       OSMOSIS — PLAY PHYSICAL SHOWCASE (Sunlit Modern Oak Workbench)
+       Bright, tactile wooden study-desk aesthetic with archival paper cards
        ===================================================================== */
 
     :root {
-      --pp-bg: #070b14;
-      --pp-surface: #0e1628;
-      --pp-surface-2: #131e36;
-      --pp-border: rgba(255, 255, 255, 0.1);
-      --pp-border-gold: rgba(245, 197, 66, 0.35);
-      --pp-text: #f8fafc;
-      --pp-muted: #94a3b8;
-      --pp-soft: #cbd5e1;
-      --pp-gold: #f5c542;
-      --pp-amber: #f59e0b;
-      --pp-sky: #38bdf8;
-      --pp-indigo: #6366f1;
-      --pp-emerald: #10b981;
+      --pp-bg: #e7d4b8;
+      --pp-wood-deep: #c9ab81;
+      --pp-surface: rgba(255, 252, 246, 0.95);
+      --pp-surface-2: rgba(253, 247, 236, 0.98);
+      --pp-border: rgba(110, 74, 38, 0.18);
+      --pp-border-gold: rgba(184, 130, 24, 0.42);
+      --pp-text: #271a0e;
+      --pp-muted: #664c34;
+      --pp-soft: #4a3522;
+      --pp-navy: #17345e;
+      --pp-gold: #b87e12;
+      --pp-gold-bright: #e9b949;
+      --pp-sky: #1e5f8c;
+      --pp-emerald: #196e52;
+      --pp-shadow: 0 14px 38px rgba(66, 40, 14, 0.14), 0 3px 10px rgba(66, 40, 14, 0.08);
       --pp-radius: 22px;
       --pp-max: 1180px;
     }
@@ -46,20 +48,28 @@
 
     body.pp-page {
       margin: 0;
-      background: var(--pp-bg);
       color: var(--pp-text);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      line-height: 1.6;
+      line-height: 1.62;
       overflow-x: clip;
       -webkit-font-smoothing: antialiased;
+      /* Photorealistic sunlit modern oak workbench + warm wood-grain fallback */
+      background-color: var(--pp-bg);
+      background-image:
+        linear-gradient(180deg, rgba(255, 251, 242, 0.24) 0%, rgba(246, 232, 208, 0.28) 55%, rgba(232, 210, 176, 0.42) 100%),
+        url('assets/wood_workbench_bg.jpg'),
+        linear-gradient(180deg, #eedfc7 0%, #e4cfa9 48%, #d9be94 100%);
+      background-attachment: fixed;
+      background-size: cover;
+      background-position: center;
     }
 
-    /* Hide generic floating nav bar so our custom cinema header owns the top cleanly */
+    /* Hide generic floating nav bar so our sunlit workbench header owns the top cleanly */
     .osmosis-nav-bar {
       display: none !important;
     }
 
-    /* ── Top Cinema Navigation ── */
+    /* ── Top Bright Frosted Navigation ── */
     .pp-nav {
       position: fixed;
       top: 0;
@@ -71,10 +81,11 @@
       justify-content: space-between;
       gap: 1rem;
       padding: 0.85rem clamp(1rem, 4vw, 2.5rem);
-      background: rgba(7, 11, 20, 0.72);
-      backdrop-filter: blur(18px) saturate(160%);
-      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      background: rgba(255, 250, 240, 0.82);
+      backdrop-filter: blur(16px) saturate(150%);
+      -webkit-backdrop-filter: blur(16px) saturate(150%);
       border-bottom: 1px solid var(--pp-border);
+      box-shadow: 0 4px 18px rgba(72, 46, 20, 0.08);
     }
 
     .pp-brand {
@@ -82,61 +93,62 @@
       align-items: center;
       gap: 0.55rem;
       text-decoration: none;
-      color: var(--pp-text);
+      color: var(--pp-navy);
       font-family: 'Outfit', sans-serif;
       font-weight: 800;
-      font-size: 1.05rem;
-      letter-spacing: 0.3px;
+      font-size: 1.08rem;
+      letter-spacing: 0.2px;
       white-space: nowrap;
     }
 
     .pp-brand-dot {
-      width: 10px;
-      height: 10px;
+      width: 11px;
+      height: 11px;
       border-radius: 50%;
-      background: linear-gradient(135deg, var(--pp-gold), var(--pp-sky));
-      box-shadow: 0 0 14px rgba(245, 197, 66, 0.6);
+      background: linear-gradient(135deg, var(--pp-gold-bright), var(--pp-navy));
+      box-shadow: 0 0 10px rgba(184, 126, 18, 0.45);
     }
 
     .pp-nav-links {
       display: flex;
       align-items: center;
-      gap: 1.25rem;
+      gap: 1.3rem;
     }
 
     .pp-nav-link {
       color: var(--pp-soft);
       text-decoration: none;
-      font-size: 0.86rem;
-      font-weight: 600;
+      font-size: 0.87rem;
+      font-weight: 700;
       transition: color 0.18s ease;
       white-space: nowrap;
     }
 
     .pp-nav-link:hover {
-      color: var(--pp-gold);
+      color: var(--pp-navy);
     }
 
     .pp-nav-back {
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
-      padding: 0.48rem 1rem;
+      padding: 0.48rem 1.05rem;
       border-radius: 999px;
-      border: 1px solid var(--pp-border);
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--pp-text);
+      border: 1.5px solid var(--pp-border);
+      background: #ffffff;
+      color: var(--pp-navy);
       font-family: inherit;
       font-size: 0.84rem;
-      font-weight: 700;
+      font-weight: 800;
       text-decoration: none;
       cursor: pointer;
+      box-shadow: 0 3px 10px rgba(66, 40, 14, 0.08);
       transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
       white-space: nowrap;
     }
 
     .pp-nav-back:hover {
-      background: rgba(255, 255, 255, 0.16);
+      background: #fef9ec;
       border-color: var(--pp-gold);
       transform: translateY(-1px);
     }
@@ -145,11 +157,11 @@
       position: fixed;
       top: 0;
       left: 0;
-      height: 3px;
+      height: 3.5px;
       width: 100%;
       transform-origin: left center;
       transform: scaleX(0);
-      background: linear-gradient(90deg, var(--pp-sky), var(--pp-gold), var(--pp-emerald));
+      background: linear-gradient(90deg, var(--pp-navy), var(--pp-gold-bright), var(--pp-emerald));
       z-index: 9010;
       pointer-events: none;
     }
@@ -167,32 +179,34 @@
       }
     }
 
-    /* ── Hero Section ── */
+    /* ── Sunlit Workbench Hero ── */
     .pp-hero {
       position: relative;
       min-height: 100svh;
       display: flex;
       align-items: center;
-      padding: 6.5rem clamp(1.1rem, 4vw, 2.5rem) 4rem;
+      padding: 6.5rem clamp(1.1rem, 4vw, 2.5rem) 5.2rem;
       overflow: clip;
     }
 
+    /* Subtle sunlit oak window light wash so hero text & book shine over the real desk */
     .pp-hero-bg {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center 35%;
-      filter: brightness(0.42) saturate(1.12);
+      object-position: center;
+      filter: brightness(1.02) saturate(1.05);
+      opacity: 1;
       z-index: 0;
     }
 
     @media (prefers-reduced-motion: no-preference) {
       @supports ((animation-timeline: view()) and (animation-range: entry)) {
         @keyframes ppHeroParallax {
-          from { transform: translateY(0) scale(1.04); }
-          to { transform: translateY(80px) scale(1.12); }
+          from { transform: translateY(0) scale(1.03); }
+          to { transform: translateY(70px) scale(1.1); }
         }
         .pp-hero {
           view-timeline: --hero block;
@@ -205,13 +219,14 @@
       }
     }
 
+    /* Warm morning-sunlight wash so espresso ink stays crisp over the bright wood desk */
     .pp-hero-scrim {
       position: absolute;
       inset: 0;
       background:
-        radial-gradient(circle at 75% 30%, rgba(56, 189, 248, 0.2), transparent 48%),
-        radial-gradient(circle at 18% 75%, rgba(245, 197, 66, 0.16), transparent 42%),
-        linear-gradient(180deg, rgba(7, 11, 20, 0.52) 0%, rgba(7, 11, 20, 0.72) 60%, var(--pp-bg) 100%);
+        radial-gradient(circle at 15% 18%, rgba(255, 253, 244, 0.85) 0%, rgba(255, 248, 232, 0.42) 48%, transparent 72%),
+        radial-gradient(circle at 86% 24%, rgba(255, 243, 209, 0.52) 0%, transparent 45%),
+        linear-gradient(180deg, rgba(255, 250, 238, 0.55) 0%, rgba(244, 230, 205, 0.28) 65%, rgba(232, 212, 180, 0.58) 100%);
       z-index: 1;
     }
 
@@ -222,7 +237,7 @@
       width: 100%;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: 1.25fr 0.75fr;
+      grid-template-columns: 1.2fr 0.8fr;
       gap: clamp(2rem, 5vw, 4rem);
       align-items: center;
     }
@@ -231,38 +246,43 @@
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      padding: 0.42rem 0.95rem;
+      padding: 0.44rem 1rem;
       border-radius: 999px;
-      background: rgba(245, 197, 66, 0.14);
-      border: 1px solid var(--pp-border-gold);
-      color: var(--pp-gold);
+      background: rgba(255, 252, 245, 0.9);
+      border: 1.5px solid var(--pp-border-gold);
+      color: var(--pp-navy);
       font-size: 0.76rem;
       font-weight: 800;
-      letter-spacing: 1.3px;
+      letter-spacing: 1.2px;
       text-transform: uppercase;
       margin-bottom: 1.25rem;
+      box-shadow: 0 4px 12px rgba(92, 60, 24, 0.08);
     }
 
     .pp-hero-title {
       font-family: 'Outfit', sans-serif;
-      font-size: clamp(2.4rem, 5.8vw, 4.6rem);
+      font-size: clamp(2.45rem, 5.8vw, 4.65rem);
       font-weight: 900;
       line-height: 1.04;
       letter-spacing: -0.025em;
+      color: var(--pp-text);
       margin: 0 0 1.25rem;
+      text-shadow: 0 2px 18px rgba(255, 250, 238, 0.75);
     }
 
     .pp-hero-title .pp-accent {
-      background: linear-gradient(120deg, var(--pp-gold) 0%, #ffe699 45%, var(--pp-sky) 100%);
+      background: linear-gradient(120deg, var(--pp-navy) 0%, #24578f 48%, var(--pp-gold) 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
+      text-shadow: none;
     }
 
     .pp-hero-sub {
-      font-size: clamp(1rem, 1.8vw, 1.2rem);
+      font-size: clamp(1rem, 1.8vw, 1.18rem);
       color: var(--pp-soft);
-      max-width: 60ch;
+      font-weight: 500;
+      max-width: 58ch;
       margin: 0 0 2rem;
     }
 
@@ -278,7 +298,7 @@
       align-items: center;
       justify-content: center;
       gap: 0.5rem;
-      padding: 0.92rem 1.75rem;
+      padding: 0.92rem 1.8rem;
       border-radius: 999px;
       font-family: inherit;
       font-size: 0.96rem;
@@ -290,38 +310,40 @@
     }
 
     .pp-btn-gold {
-      background: linear-gradient(135deg, #f5c542 0%, #f59e0b 100%);
-      color: #0b1120;
-      box-shadow: 0 10px 30px rgba(245, 158, 11, 0.35);
+      background: linear-gradient(135deg, var(--pp-navy) 0%, #245088 100%);
+      color: #fffdf7;
+      box-shadow: 0 10px 26px rgba(23, 52, 94, 0.32);
     }
 
     .pp-btn-gold:hover {
       transform: translateY(-2px);
-      box-shadow: 0 14px 36px rgba(245, 158, 11, 0.48);
+      box-shadow: 0 14px 32px rgba(23, 52, 94, 0.42);
     }
 
     .pp-btn-ghost {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: rgba(255, 255, 255, 0.24);
-      color: var(--pp-text);
-      backdrop-filter: blur(10px);
+      background: rgba(255, 252, 245, 0.92);
+      border-color: rgba(110, 74, 38, 0.25);
+      color: var(--pp-navy);
+      box-shadow: 0 6px 18px rgba(66, 40, 14, 0.1);
     }
 
     .pp-btn-ghost:hover {
-      background: rgba(255, 255, 255, 0.16);
-      border-color: var(--pp-sky);
+      background: #ffffff;
+      border-color: var(--pp-gold);
       transform: translateY(-2px);
     }
 
+    /* Book resting right on the sunlit workbench */
     .pp-book-showcase {
-      background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: linear-gradient(165deg, #fffdf8 0%, #f6eddc 100%);
+      border: 1.5px solid rgba(132, 90, 44, 0.22);
       border-radius: 28px;
-      padding: 1.75rem 1.4rem 1.4rem;
+      padding: 1.85rem 1.5rem 1.45rem;
       text-align: center;
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.5);
+      box-shadow:
+        0 26px 52px rgba(68, 42, 16, 0.22),
+        0 6px 14px rgba(68, 42, 16, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
     }
 
     .pp-book-btn {
@@ -330,25 +352,26 @@
       padding: 0;
       cursor: pointer;
       display: block;
-      margin: 0 auto 1rem;
+      margin: 0 auto 1.05rem;
     }
 
     .pp-book-img {
       width: min(230px, 60vw);
       height: auto;
       border-radius: 10px;
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
-      transition: transform 0.3s ease;
+      box-shadow: 0 18px 34px rgba(42, 26, 10, 0.32);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .pp-book-btn:hover .pp-book-img {
-      transform: translateY(-6px) rotate(-1.5deg) scale(1.03);
+      transform: translateY(-7px) rotate(-1.5deg) scale(1.03);
     }
 
     .pp-book-title {
       font-family: 'Outfit', sans-serif;
       font-weight: 800;
-      font-size: 1.2rem;
+      font-size: 1.24rem;
+      color: var(--pp-navy);
       margin: 0 0 0.25rem;
     }
 
@@ -356,16 +379,21 @@
       margin: 0;
       font-size: 0.84rem;
       color: var(--pp-muted);
+      font-weight: 600;
     }
 
     .pp-hero-caption {
       position: absolute;
-      bottom: 1.4rem;
+      bottom: 2.8rem;
       right: clamp(1rem, 4vw, 2.5rem);
       z-index: 2;
       font-size: 0.74rem;
-      color: rgba(203, 213, 225, 0.78);
-      letter-spacing: 0.3px;
+      font-weight: 600;
+      color: var(--pp-muted);
+      background: rgba(255, 251, 242, 0.78);
+      padding: 0.26rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid var(--pp-border);
     }
 
     /* ── Stats Strip ── */
@@ -381,11 +409,11 @@
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 1rem;
-      background: linear-gradient(135deg, rgba(19, 30, 54, 0.94), rgba(14, 22, 40, 0.96));
-      border: 1px solid var(--pp-border);
+      background: var(--pp-surface);
+      border: 1.5px solid var(--pp-border);
       border-radius: 24px;
-      padding: 1.5rem 1.25rem;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      padding: 1.55rem 1.25rem;
+      box-shadow: var(--pp-shadow);
     }
 
     .pp-stat {
@@ -401,19 +429,19 @@
       font-family: 'Outfit', sans-serif;
       font-size: clamp(1.9rem, 3.5vw, 2.7rem);
       font-weight: 900;
-      color: var(--pp-gold);
+      color: var(--pp-navy);
       line-height: 1;
       margin-bottom: 0.35rem;
     }
 
     .pp-stat-label {
-      font-size: 0.84rem;
-      font-weight: 700;
+      font-size: 0.86rem;
+      font-weight: 800;
       color: var(--pp-text);
     }
 
     .pp-stat-sub {
-      font-size: 0.75rem;
+      font-size: 0.76rem;
       color: var(--pp-muted);
       margin-top: 0.15rem;
     }
@@ -422,37 +450,45 @@
     .pp-section {
       max-width: var(--pp-max);
       margin: 0 auto;
-      padding: clamp(3.5rem, 7vw, 6rem) clamp(1rem, 4vw, 2rem);
+      padding: clamp(3.5rem, 7vw, 5.75rem) clamp(1rem, 4vw, 2rem);
     }
 
     .pp-sec-head {
       text-align: center;
-      max-width: 720px;
-      margin: 0 auto clamp(2.2rem, 4vw, 3.5rem);
+      max-width: 740px;
+      margin: 0 auto clamp(2.2rem, 4vw, 3.4rem);
+      background: rgba(255, 252, 245, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 1.6rem 1.8rem;
+      border-radius: 24px;
+      border: 1px solid rgba(110, 74, 38, 0.14);
+      box-shadow: 0 8px 24px rgba(66, 40, 14, 0.06);
     }
 
     .pp-sec-label {
       display: inline-block;
-      color: var(--pp-sky);
+      color: var(--pp-gold);
       font-size: 0.78rem;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 1.6px;
-      margin-bottom: 0.6rem;
+      margin-bottom: 0.5rem;
     }
 
     .pp-sec-title {
       font-family: 'Outfit', sans-serif;
-      font-size: clamp(1.85rem, 4vw, 3rem);
+      font-size: clamp(1.85rem, 4vw, 2.95rem);
       font-weight: 800;
       line-height: 1.12;
-      margin: 0 0 0.85rem;
+      color: var(--pp-navy);
+      margin: 0 0 0.75rem;
     }
 
     .pp-sec-desc {
       margin: 0;
-      color: var(--pp-muted);
-      font-size: clamp(0.95rem, 1.5vw, 1.08rem);
+      color: var(--pp-soft);
+      font-size: clamp(0.95rem, 1.5vw, 1.06rem);
     }
 
     /* Scroll entry reveal (progressive enhancement via native CSS view() + JS fallback) */
@@ -460,8 +496,8 @@
       @supports ((animation-timeline: view()) and (animation-range: entry)) {
         @keyframes ppReveal {
           from {
-            opacity: 0.12;
-            transform: translateY(28px) scale(0.98);
+            opacity: 0.18;
+            transform: translateY(26px) scale(0.985);
           }
           to {
             opacity: 1;
@@ -471,15 +507,14 @@
         .pp-reveal {
           animation: ppReveal auto linear backwards;
           animation-timeline: view();
-          animation-range: entry 0% entry 65%;
+          animation-range: entry 0% entry 60%;
         }
       }
     }
 
-    /* Fallback class only added by JS when scroll-driven animations are unsupported */
     .pp-reveal.pp-io-init {
       opacity: 0;
-      transform: translateY(24px);
+      transform: translateY(22px);
       transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -488,7 +523,7 @@
       transform: translateY(0);
     }
 
-    /* ── Dictionary Feature Pillars ── */
+    /* ── Dictionary Feature Pillars (Crisp Archival Paper Cards) ── */
     .pp-pillars {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -496,28 +531,30 @@
     }
 
     .pp-pillar {
-      background: linear-gradient(180deg, rgba(19, 30, 54, 0.85), rgba(14, 22, 40, 0.92));
-      border: 1px solid var(--pp-border);
+      background: var(--pp-surface);
+      border: 1.5px solid var(--pp-border);
       border-radius: var(--pp-radius);
       padding: 1.65rem 1.5rem;
-      transition: border-color 0.2s ease, transform 0.2s ease;
+      box-shadow: var(--pp-shadow);
+      transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
     }
 
     .pp-pillar:hover {
       border-color: var(--pp-border-gold);
       transform: translateY(-4px);
+      box-shadow: 0 20px 44px rgba(66, 40, 14, 0.18);
     }
 
     .pp-pillar-icon {
-      width: 46px;
-      height: 46px;
+      width: 48px;
+      height: 48px;
       border-radius: 14px;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      background: linear-gradient(135deg, #fff6df, #f5e6c4);
+      border: 1px solid var(--pp-border-gold);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.4rem;
+      font-size: 1.45rem;
       margin-bottom: 1rem;
     }
 
@@ -525,7 +562,8 @@
       font-family: 'Outfit', sans-serif;
       font-size: 1.2rem;
       font-weight: 800;
-      margin: 0 0 0.5rem;
+      color: var(--pp-navy);
+      margin: 0 0 0.45rem;
     }
 
     .pp-pillar p {
@@ -534,19 +572,20 @@
       font-size: 0.92rem;
     }
 
-    /* ── Cinema Photo Gallery (Real Children Playing) ── */
+    /* ── Printed Photo Mats Laid Across the Workbench ── */
     .pp-cinema-grid {
       display: grid;
       grid-template-columns: repeat(12, 1fr);
-      gap: 1.15rem;
+      gap: 1.35rem;
     }
 
     .pp-photo-card {
       position: relative;
-      border-radius: 22px;
+      border-radius: 20px;
       overflow: hidden;
-      border: 1px solid var(--pp-border);
-      background: var(--pp-surface);
+      border: 10px solid #fffdf7;
+      outline: 1px solid rgba(110, 74, 38, 0.2);
+      background: #fffdf7;
       padding: 0;
       margin: 0;
       cursor: pointer;
@@ -554,8 +593,20 @@
       text-align: left;
       width: 100%;
       aspect-ratio: 16 / 10;
+      box-shadow:
+        0 18px 40px rgba(58, 36, 14, 0.2),
+        0 4px 12px rgba(58, 36, 14, 0.12);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
     }
 
+    .pp-photo-card:hover {
+      transform: translateY(-5px);
+      box-shadow:
+        0 24px 50px rgba(58, 36, 14, 0.26),
+        0 8px 18px rgba(58, 36, 14, 0.14);
+    }
+
+    .pp-photo-card.span-12 { grid-column: span 12; aspect-ratio: 21 / 9; }
     .pp-photo-card.span-7 { grid-column: span 7; }
     .pp-photo-card.span-5 { grid-column: span 5; }
     .pp-photo-card.span-6 { grid-column: span 6; }
@@ -566,13 +617,14 @@
       height: 100%;
       object-fit: cover;
       object-position: center 25%;
+      border-radius: 10px;
       display: block;
       transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .pp-photo-card:hover img,
     .pp-photo-card:focus-visible img {
-      transform: scale(1.06);
+      transform: scale(1.05);
     }
 
     .pp-photo-overlay {
@@ -581,142 +633,146 @@
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      padding: 1.25rem;
-      background: linear-gradient(180deg, transparent 35%, rgba(7, 11, 20, 0.88) 100%);
+      padding: 1.2rem;
+      border-radius: 10px;
+      background: linear-gradient(180deg, transparent 42%, rgba(28, 19, 10, 0.82) 100%);
     }
 
     .pp-photo-tag {
       display: inline-block;
       align-self: flex-start;
-      padding: 0.22rem 0.65rem;
+      padding: 0.22rem 0.68rem;
       border-radius: 999px;
-      background: rgba(245, 197, 66, 0.2);
-      border: 1px solid rgba(245, 197, 66, 0.5);
-      color: var(--pp-gold);
+      background: rgba(255, 250, 236, 0.92);
+      color: var(--pp-navy);
       font-size: 0.68rem;
       font-weight: 800;
-      letter-spacing: 0.8px;
+      letter-spacing: 0.7px;
       text-transform: uppercase;
-      margin-bottom: 0.45rem;
+      margin-bottom: 0.4rem;
     }
 
     .pp-photo-title {
       font-family: 'Outfit', sans-serif;
       font-size: 1.12rem;
       font-weight: 800;
-      color: #ffffff;
-      margin: 0 0 0.2rem;
+      color: #fffdf7;
+      margin: 0 0 0.18rem;
       line-height: 1.2;
     }
 
     .pp-photo-cap {
-      font-size: 0.83rem;
-      color: #e2e8f0;
+      font-size: 0.82rem;
+      color: #f4ead8;
       margin: 0;
     }
 
-    /* ── How to Play Physical (Arena Blueprint) ── */
+    /* ── How to Play Physical (Sunlit Linen Arena Band) ── */
     .pp-band {
-      background: radial-gradient(circle at 80% 20%, rgba(99, 102, 241, 0.14), transparent 50%),
-        linear-gradient(180deg, rgba(14, 22, 40, 0.72), rgba(7, 11, 20, 0.96));
+      background: linear-gradient(180deg, rgba(255, 251, 242, 0.68) 0%, rgba(246, 234, 212, 0.78) 100%);
       border-top: 1px solid var(--pp-border);
       border-bottom: 1px solid var(--pp-border);
+      backdrop-filter: blur(4px);
     }
 
     .pp-steps {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 1.15rem;
+      gap: 1.2rem;
       margin-bottom: 2.2rem;
     }
 
     .pp-step {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--pp-border);
+      background: var(--pp-surface);
+      border: 1.5px solid var(--pp-border);
       border-radius: var(--pp-radius);
-      padding: 1.5rem;
-      position: relative;
+      padding: 1.55rem;
+      box-shadow: var(--pp-shadow);
     }
 
     .pp-step-num {
       font-family: 'Outfit', sans-serif;
-      font-size: 2.2rem;
+      font-size: 2.3rem;
       font-weight: 900;
-      color: rgba(245, 197, 66, 0.85);
+      color: var(--pp-gold);
       line-height: 1;
-      margin-bottom: 0.6rem;
+      margin-bottom: 0.55rem;
     }
 
     .pp-step h3 {
       font-family: 'Outfit', sans-serif;
-      font-size: 1.14rem;
+      font-size: 1.16rem;
+      color: var(--pp-navy);
       margin: 0 0 0.45rem;
     }
 
     .pp-step p {
       margin: 0;
       color: var(--pp-soft);
-      font-size: 0.9rem;
+      font-size: 0.91rem;
     }
 
     .pp-divisions {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 1.15rem;
+      gap: 1.2rem;
     }
 
     .pp-div-card {
       background: var(--pp-surface);
-      border: 1px solid var(--pp-border);
-      border-top: 4px solid var(--pp-sky);
+      border: 1.5px solid var(--pp-border);
+      border-top: 5px solid var(--pp-sky);
       border-radius: 18px;
-      padding: 1.4rem;
+      padding: 1.45rem;
+      box-shadow: var(--pp-shadow);
     }
 
-    .pp-div-card.gold { border-top-color: var(--pp-gold); }
+    .pp-div-card.gold { border-top-color: var(--pp-gold-bright); }
     .pp-div-card.emerald { border-top-color: var(--pp-emerald); }
 
     .pp-div-card h4 {
       font-family: 'Outfit', sans-serif;
-      font-size: 1.12rem;
-      margin: 0 0 0.5rem;
+      font-size: 1.14rem;
+      color: var(--pp-navy);
+      margin: 0 0 0.55rem;
     }
 
     .pp-div-card ul {
       margin: 0;
       padding-left: 1.15rem;
       color: var(--pp-soft);
-      font-size: 0.88rem;
+      font-size: 0.89rem;
       display: flex;
       flex-direction: column;
       gap: 0.35rem;
     }
 
-    /* ── Endorsements Quotes ── */
+    /* ── Endorsements Quotes (Archival Letter Cards) ── */
     .pp-quotes {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 1.25rem;
+      gap: 1.3rem;
     }
 
     .pp-quote-card {
-      background: linear-gradient(155deg, rgba(19, 30, 54, 0.92), rgba(14, 22, 40, 0.94));
-      border: 1px solid var(--pp-border);
-      border-left: 4px solid var(--pp-gold);
+      background: linear-gradient(165deg, #fffdf9 0%, #f7efe0 100%);
+      border: 1.5px solid var(--pp-border);
+      border-left: 5px solid var(--pp-navy);
       border-radius: 20px;
-      padding: 1.65rem;
+      padding: 1.7rem;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 1rem;
+      box-shadow: var(--pp-shadow);
     }
 
     .pp-quote-text {
       font-size: 0.96rem;
-      color: #e2e8f0;
+      color: var(--pp-text);
       font-style: italic;
       margin: 0;
-      line-height: 1.68;
+      line-height: 1.7;
     }
 
     .pp-quote-foot {
@@ -730,46 +786,48 @@
     .pp-quote-org {
       font-family: 'Outfit', sans-serif;
       font-weight: 800;
-      font-size: 0.95rem;
-      color: var(--pp-gold);
+      font-size: 0.96rem;
+      color: var(--pp-navy);
     }
 
     .pp-quote-role {
-      font-size: 0.78rem;
+      font-size: 0.79rem;
       color: var(--pp-muted);
     }
 
     .pp-doc-btn {
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.38);
-      color: var(--pp-sky);
+      background: #eef4fa;
+      border: 1.5px solid rgba(23, 52, 94, 0.25);
+      color: var(--pp-navy);
       font-family: inherit;
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 0.38rem 0.85rem;
+      font-size: 0.79rem;
+      font-weight: 800;
+      padding: 0.4rem 0.9rem;
       border-radius: 999px;
       cursor: pointer;
-      transition: background 0.16s ease, color 0.16s ease;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
     }
 
     .pp-doc-btn:hover {
-      background: var(--pp-sky);
-      color: #082f49;
+      background: var(--pp-navy);
+      border-color: var(--pp-navy);
+      color: #ffffff;
     }
 
     /* ── Closing CTA ── */
     .pp-cta {
       text-align: center;
-      background: radial-gradient(circle at 50% 0%, rgba(245, 197, 66, 0.18), transparent 60%),
-        linear-gradient(160deg, var(--pp-surface-2), var(--pp-surface));
-      border: 1px solid var(--pp-border-gold);
+      background: linear-gradient(160deg, #fffdf7 0%, #f4e7cf 100%);
+      border: 1.5px solid var(--pp-border-gold);
       border-radius: 30px;
       padding: clamp(2.5rem, 6vw, 4.2rem) clamp(1.2rem, 4vw, 3rem);
+      box-shadow: 0 22px 54px rgba(66, 40, 14, 0.18);
     }
 
     .pp-cta h2 {
       font-family: 'Outfit', sans-serif;
       font-size: clamp(1.8rem, 4vw, 2.9rem);
+      color: var(--pp-navy);
       margin: 0 0 0.8rem;
       line-height: 1.1;
     }
@@ -782,21 +840,24 @@
 
     .pp-credits {
       text-align: center;
-      padding: 2.2rem 1rem 3.5rem;
-      font-size: 0.82rem;
-      color: var(--pp-muted);
+      padding: 1.8rem 1.2rem 3.2rem;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--pp-soft);
+      background: rgba(255, 250, 240, 0.74);
+      border-top: 1px solid var(--pp-border);
     }
 
-    /* ── Native <dialog> Lightbox ── */
+    /* ── Native <dialog> Lightbox (Warm Paper Frame) ── */
     dialog.pp-lightbox {
       width: min(94vw, 980px);
       max-height: 92vh;
       padding: 0;
       border-radius: 22px;
-      border: 1px solid var(--pp-border);
-      background: #0b1222;
+      border: 1.5px solid var(--pp-border);
+      background: #fffcf5;
       color: var(--pp-text);
-      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.72);
+      box-shadow: 0 32px 90px rgba(38, 24, 10, 0.45);
     }
 
     dialog.pp-lightbox:modal {
@@ -804,7 +865,7 @@
     }
 
     dialog.pp-lightbox::backdrop {
-      background: rgba(3, 6, 14, 0.82);
+      background: rgba(46, 30, 14, 0.62);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       overflow: hidden;
@@ -816,14 +877,16 @@
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
-      padding: 1rem 1.25rem;
+      padding: 1rem 1.3rem;
       border-bottom: 1px solid var(--pp-border);
+      background: #fbf4e6;
     }
 
     .pp-lb-title {
       font-family: 'Outfit', sans-serif;
-      font-size: 1.05rem;
+      font-size: 1.06rem;
       font-weight: 800;
+      color: var(--pp-navy);
       margin: 0;
     }
 
@@ -832,15 +895,16 @@
       height: 36px;
       border-radius: 999px;
       border: 1px solid var(--pp-border);
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff;
+      background: #ffffff;
+      color: var(--pp-navy);
       font-size: 1.3rem;
       line-height: 1;
       cursor: pointer;
     }
 
     .pp-lb-close:hover {
-      background: rgba(255, 255, 255, 0.2);
+      background: #fef3c7;
+      border-color: var(--pp-gold);
     }
 
     .pp-lb-body {
@@ -857,12 +921,13 @@
       height: auto;
       border-radius: 12px;
       display: inline-block;
+      box-shadow: 0 10px 28px rgba(42, 26, 10, 0.16);
     }
 
     .pp-lb-cap {
       margin: 0.75rem auto 0;
       max-width: 65ch;
-      font-size: 0.88rem;
+      font-size: 0.89rem;
       color: var(--pp-soft);
     }
 
@@ -908,11 +973,16 @@
       .pp-quotes {
         grid-template-columns: 1fr;
       }
+      .pp-photo-card.span-12,
       .pp-photo-card.span-7,
       .pp-photo-card.span-5,
       .pp-photo-card.span-6,
       .pp-photo-card.span-4 {
         grid-column: span 12;
+        aspect-ratio: 16 / 10;
+      }
+      .pp-photo-card {
+        border-width: 7px;
       }
       .pp-hero-caption {
         position: static;
@@ -944,12 +1014,12 @@
   <!-- HERO: Full-bleed Celebration Photo -->
   <section class="pp-hero">
     <img
-      src="assets/about_pdf_images/page_33_img_4.jpeg"
-      alt="Ghanaian students erupting in applause as a classmate celebrates winning an Osmosis STEM Dictionary round"
+      src="assets/wood_workbench_bg.jpg"
+      alt="Sunlit modern light oak wooden study workbench by a window"
       class="pp-hero-bg"
       fetchpriority="high"
-      width="1280"
-      height="720"
+      width="1408"
+      height="768"
     >
     <div class="pp-hero-scrim" aria-hidden="true"></div>
 
@@ -984,7 +1054,7 @@
       </aside>
     </div>
 
-    <div class="pp-hero-caption">Real photograph from the STEM Dictionary — Kwabenya Atomic M/A 5 JHS, Accra</div>
+    <div class="pp-hero-caption">Sunlit Study Workbench &bull; Real classroom photos straight from the STEM Dictionary below</div>
   </section>
 
   <!-- IMPACT STATS -->
@@ -1073,6 +1143,19 @@
     </div>
 
     <div class="pp-cinema-grid">
+      <!-- Featured full-width victory shot -->
+      <button type="button" class="pp-photo-card span-12 pp-reveal"
+        data-lb-src="assets/about_pdf_images/page_33_img_4.jpeg"
+        data-lb-title="The Winning Moment — Pure Celebration!"
+        data-lb-cap="Students at Kwabenya Atomic M/A 5 JHS, Accra erupt in applause as a classmate celebrates winning an Osmosis STEM Dictionary round.">
+        <img src="assets/about_pdf_images/page_33_img_4.jpeg" alt="Student throwing arms up in victory while the whole classroom applauds with blue STEM dictionaries on their desks" loading="lazy" width="1280" height="720">
+        <div class="pp-photo-overlay">
+          <span class="pp-photo-tag">Kwabenya Atomic JHS • Victory Moment</span>
+          <h3 class="pp-photo-title">Arms Up! The Whole Class Erupts in Applause</h3>
+          <p class="pp-photo-cap">Real joy, real teamwork, and real mastery — zero screens required.</p>
+        </div>
+      </button>
+
       <!-- Featured wide shot: hands up! -->
       <button type="button" class="pp-photo-card span-7 pp-reveal"
         data-lb-src="assets/about_pdf_images/page_28_img_6.jpeg"

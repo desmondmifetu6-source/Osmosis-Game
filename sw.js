@@ -1,7 +1,7 @@
 // =====================================================================
 // FILE: sw.js (Osmosis Service Worker - Offline & PWA Engine)
 // =====================================================================
-const CACHE_NAME = 'osmosis-core-v10';
+const CACHE_NAME = 'osmosis-core-v11';
 
 // Core Application Shell: essential files for full offline play
 const PRECACHE_ASSETS = [
@@ -68,7 +68,8 @@ const PRECACHE_ASSETS = [
   './module_profile.html',
   './module_profile.js',
   './module_about.html',
-  './module_play_physical.html'
+  './module_play_physical.html',
+  './assets/wood_workbench_bg.jpg'
 ];
 
 // Listen for skipWaiting messages from client
