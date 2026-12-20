@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Osmosis — Play Physical & The 6-In-1 STEM Dictionary</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800;900&display=swap"
+    rel="stylesheet">
+  <style>
+    /* =====================================================================
+       OSMOSIS — PLAY PHYSICAL CINEMATIC SHOWCASE
+       Modern editorial showcase built from the real 6-in-1 STEM Dictionary
+       ===================================================================== */
+
+    :root {
+      --pp-bg: #070b14;
+      --pp-surface: #0e1628;
+      --pp-surface-2: #131e36;
+      --pp-border: rgba(255, 255, 255, 0.1);
+      --pp-border-gold: rgba(245, 197, 66, 0.35);
+      --pp-text: #f8fafc;
+      --pp-muted: #94a3b8;
+      --pp-soft: #cbd5e1;
+      --pp-gold: #f5c542;
+      --pp-amber: #f59e0b;
+      --pp-sky: #38bdf8;
+      --pp-indigo: #6366f1;
+      --pp-emerald: #10b981;
+      --pp-radius: 22px;
+      --pp-max: 1180px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body.pp-page {
+      margin: 0;
+      background: var(--pp-bg);
+      color: var(--pp-text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.6;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Hide generic floating nav bar so our custom cinema header owns the top cleanly */
+    .osmosis-nav-bar {
+      display: none !important;
+    }
+
+    /* ── Top Cinema Navigation ── */
+    .pp-nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 9000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.85rem clamp(1rem, 4vw, 2.5rem);
+      background: rgba(7, 11, 20, 0.72);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border-bottom: 1px solid var(--pp-border);
+    }
+
+    .pp-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      text-decoration: none;
+      color: var(--pp-text);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .pp-brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--pp-gold), var(--pp-sky));
+      box-shadow: 0 0 14px rgba(245, 197, 66, 0.6);
+    }
+
+    .pp-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .pp-nav-link {
+      color: var(--pp-soft);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+      transition: color 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .pp-nav-link:hover {
+      color: var(--pp-gold);
+    }
+
+    .pp-nav-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.48rem 1rem;
+      border-radius: 999px;
+      border: 1px solid var(--pp-border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--pp-text);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .pp-nav-back:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: var(--pp-gold);
+      transform: translateY(-1px);
+    }
+
+    .pp-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 100%;
+      transform-origin: left center;
+      transform: scaleX(0);
+      background: linear-gradient(90deg, var(--pp-sky), var(--pp-gold), var(--pp-emerald));
+      z-index: 9010;
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+        @keyframes ppProgressGrow {
+          from { transform: scaleX(0); }
+          to { transform: scaleX(1); }
+        }
+        .pp-progress {
+          animation: ppProgressGrow auto linear both;
+          animation-timeline: scroll(root);
+        }
+      }
+    }
+
+    /* ── Hero Section ── */
+    .pp-hero {
+      position: relative;
+      min-height: 100svh;
+      display: flex;
+      align-items: center;
+      padding: 6.5rem clamp(1.1rem, 4vw, 2.5rem) 4rem;
+      overflow: clip;
+    }
+
+    .pp-hero-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 35%;
+      filter: brightness(0.42) saturate(1.12);
+      z-index: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @supports ((animation-timeline: view()) and (animation-range: entry)) {
+        @keyframes ppHeroParallax {
+          from { transform: translateY(0) scale(1.04); }
+          to { transform: translateY(80px) scale(1.12); }
+        }
+        .pp-hero {
+          view-timeline: --hero block;
+        }
+        .pp-hero-bg {
+          animation: ppHeroParallax auto linear both;
+          animation-timeline: --hero;
+          animation-range: exit-crossing 0% exit 100%;
+        }
+      }
+    }
+
+    .pp-hero-scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 75% 30%, rgba(56, 189, 248, 0.2), transparent 48%),
+        radial-gradient(circle at 18% 75%, rgba(245, 197, 66, 0.16), transparent 42%),
+        linear-gradient(180deg, rgba(7, 11, 20, 0.52) 0%, rgba(7, 11, 20, 0.72) 60%, var(--pp-bg) 100%);
+      z-index: 1;
+    }
+
+    .pp-hero-inner {
+      position: relative;
+      z-index: 2;
+      max-width: var(--pp-max);
+      width: 100%;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: clamp(2rem, 5vw, 4rem);
+      align-items: center;
+    }
+
+    .pp-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.42rem 0.95rem;
+      border-radius: 999px;
+      background: rgba(245, 197, 66, 0.14);
+      border: 1px solid var(--pp-border-gold);
+      color: var(--pp-gold);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+      margin-bottom: 1.25rem;
+    }
+
+    .pp-hero-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: clamp(2.4rem, 5.8vw, 4.6rem);
+      font-weight: 900;
+      line-height: 1.04;
+      letter-spacing: -0.025em;
+      margin: 0 0 1.25rem;
+    }
+
+    .pp-hero-title .pp-accent {
+      background: linear-gradient(120deg, var(--pp-gold) 0%, #ffe699 45%, var(--pp-sky) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .pp-hero-sub {
+      font-size: clamp(1rem, 1.8vw, 1.2rem);
+      color: var(--pp-soft);
+      max-width: 60ch;
+      margin: 0 0 2rem;
+    }
+
+    .pp-hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      align-items: center;
+    }
+
+    .pp-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.92rem 1.75rem;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, background 0.18s ease;
+    }
+
+    .pp-btn-gold {
+      background: linear-gradient(135deg, #f5c542 0%, #f59e0b 100%);
+      color: #0b1120;
+      box-shadow: 0 10px 30px rgba(245, 158, 11, 0.35);
+    }
+
+    .pp-btn-gold:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(245, 158, 11, 0.48);
+    }
+
+    .pp-btn-ghost {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: var(--pp-text);
+      backdrop-filter: blur(10px);
+    }
+
+    .pp-btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: var(--pp-sky);
+      transform: translateY(-2px);
+    }
+
+    .pp-book-showcase {
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 28px;
+      padding: 1.75rem 1.4rem 1.4rem;
+      text-align: center;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.5);
+    }
+
+    .pp-book-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      display: block;
+      margin: 0 auto 1rem;
+    }
+
+    .pp-book-img {
+      width: min(230px, 60vw);
+      height: auto;
+      border-radius: 10px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
+      transition: transform 0.3s ease;
+    }
+
+    .pp-book-btn:hover .pp-book-img {
+      transform: translateY(-6px) rotate(-1.5deg) scale(1.03);
+    }
+
+    .pp-book-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 1.2rem;
+      margin: 0 0 0.25rem;
+    }
+
+    .pp-book-meta {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--pp-muted);
+    }
+
+    .pp-hero-caption {
+      position: absolute;
+      bottom: 1.4rem;
+      right: clamp(1rem, 4vw, 2.5rem);
+      z-index: 2;
+      font-size: 0.74rem;
+      color: rgba(203, 213, 225, 0.78);
+      letter-spacing: 0.3px;
+    }
+
+    /* ── Stats Strip ── */
+    .pp-stats-wrap {
+      max-width: var(--pp-max);
+      margin: -2.2rem auto 0;
+      padding: 0 clamp(1rem, 4vw, 2rem);
+      position: relative;
+      z-index: 3;
+    }
+
+    .pp-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      background: linear-gradient(135deg, rgba(19, 30, 54, 0.94), rgba(14, 22, 40, 0.96));
+      border: 1px solid var(--pp-border);
+      border-radius: 24px;
+      padding: 1.5rem 1.25rem;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .pp-stat {
+      text-align: center;
+      padding: 0.35rem 0.5rem;
+    }
+
+    .pp-stat + .pp-stat {
+      border-left: 1px solid var(--pp-border);
+    }
+
+    .pp-stat-num {
+      font-family: 'Outfit', sans-serif;
+      font-size: clamp(1.9rem, 3.5vw, 2.7rem);
+      font-weight: 900;
+      color: var(--pp-gold);
+      line-height: 1;
+      margin-bottom: 0.35rem;
+    }
+
+    .pp-stat-label {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--pp-text);
+    }
+
+    .pp-stat-sub {
+      font-size: 0.75rem;
+      color: var(--pp-muted);
+      margin-top: 0.15rem;
+    }
+
+    /* ── Section Commons ── */
+    .pp-section {
+      max-width: var(--pp-max);
+      margin: 0 auto;
+      padding: clamp(3.5rem, 7vw, 6rem) clamp(1rem, 4vw, 2rem);
+    }
+
+    .pp-sec-head {
+      text-align: center;
+      max-width: 720px;
+      margin: 0 auto clamp(2.2rem, 4vw, 3.5rem);
+    }
+
+    .pp-sec-label {
+      display: inline-block;
+      color: var(--pp-sky);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.6px;
+      margin-bottom: 0.6rem;
+    }
+
+    .pp-sec-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: clamp(1.85rem, 4vw, 3rem);
+      font-weight: 800;
+      line-height: 1.12;
+      margin: 0 0 0.85rem;
+    }
+
+    .pp-sec-desc {
+      margin: 0;
+      color: var(--pp-muted);
+      font-size: clamp(0.95rem, 1.5vw, 1.08rem);
+    }
+
+    /* Scroll entry reveal (progressive enhancement via native CSS view() + JS fallback) */
+    @media (prefers-reduced-motion: no-preference) {
+      @supports ((animation-timeline: view()) and (animation-range: entry)) {
+        @keyframes ppReveal {
+          from {
+            opacity: 0.12;
+            transform: translateY(28px) scale(0.98);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+        .pp-reveal {
+          animation: ppReveal auto linear backwards;
+          animation-timeline: view();
+          animation-range: entry 0% entry 65%;
+        }
+      }
+    }
+
+    /* Fallback class only added by JS when scroll-driven animations are unsupported */
+    .pp-reveal.pp-io-init {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pp-reveal.pp-io-init.pp-io-in {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ── Dictionary Feature Pillars ── */
+    .pp-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+    }
+
+    .pp-pillar {
+      background: linear-gradient(180deg, rgba(19, 30, 54, 0.85), rgba(14, 22, 40, 0.92));
+      border: 1px solid var(--pp-border);
+      border-radius: var(--pp-radius);
+      padding: 1.65rem 1.5rem;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .pp-pillar:hover {
+      border-color: var(--pp-border-gold);
+      transform: translateY(-4px);
+    }
+
+    .pp-pillar-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .pp-pillar h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin: 0 0 0.5rem;
+    }
+
+    .pp-pillar p {
+      margin: 0;
+      color: var(--pp-soft);
+      font-size: 0.92rem;
+    }
+
+    /* ── Cinema Photo Gallery (Real Children Playing) ── */
+    .pp-cinema-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 1.15rem;
+    }
+
+    .pp-photo-card {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid var(--pp-border);
+      background: var(--pp-surface);
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+      display: block;
+      text-align: left;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+    }
+
+    .pp-photo-card.span-7 { grid-column: span 7; }
+    .pp-photo-card.span-5 { grid-column: span 5; }
+    .pp-photo-card.span-6 { grid-column: span 6; }
+    .pp-photo-card.span-4 { grid-column: span 4; }
+
+    .pp-photo-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 25%;
+      display: block;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pp-photo-card:hover img,
+    .pp-photo-card:focus-visible img {
+      transform: scale(1.06);
+    }
+
+    .pp-photo-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 1.25rem;
+      background: linear-gradient(180deg, transparent 35%, rgba(7, 11, 20, 0.88) 100%);
+    }
+
+    .pp-photo-tag {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(245, 197, 66, 0.2);
+      border: 1px solid rgba(245, 197, 66, 0.5);
+      color: var(--pp-gold);
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 0.45rem;
+    }
+
+    .pp-photo-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin: 0 0 0.2rem;
+      line-height: 1.2;
+    }
+
+    .pp-photo-cap {
+      font-size: 0.83rem;
+      color: #e2e8f0;
+      margin: 0;
+    }
+
+    /* ── How to Play Physical (Arena Blueprint) ── */
+    .pp-band {
+      background: radial-gradient(circle at 80% 20%, rgba(99, 102, 241, 0.14), transparent 50%),
+        linear-gradient(180deg, rgba(14, 22, 40, 0.72), rgba(7, 11, 20, 0.96));
+      border-top: 1px solid var(--pp-border);
+      border-bottom: 1px solid var(--pp-border);
+    }
+
+    .pp-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.15rem;
+      margin-bottom: 2.2rem;
+    }
+
+    .pp-step {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--pp-border);
+      border-radius: var(--pp-radius);
+      padding: 1.5rem;
+      position: relative;
+    }
+
+    .pp-step-num {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: rgba(245, 197, 66, 0.85);
+      line-height: 1;
+      margin-bottom: 0.6rem;
+    }
+
+    .pp-step h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.14rem;
+      margin: 0 0 0.45rem;
+    }
+
+    .pp-step p {
+      margin: 0;
+      color: var(--pp-soft);
+      font-size: 0.9rem;
+    }
+
+    .pp-divisions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.15rem;
+    }
+
+    .pp-div-card {
+      background: var(--pp-surface);
+      border: 1px solid var(--pp-border);
+      border-top: 4px solid var(--pp-sky);
+      border-radius: 18px;
+      padding: 1.4rem;
+    }
+
+    .pp-div-card.gold { border-top-color: var(--pp-gold); }
+    .pp-div-card.emerald { border-top-color: var(--pp-emerald); }
+
+    .pp-div-card h4 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.12rem;
+      margin: 0 0 0.5rem;
+    }
+
+    .pp-div-card ul {
+      margin: 0;
+      padding-left: 1.15rem;
+      color: var(--pp-soft);
+      font-size: 0.88rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    /* ── Endorsements Quotes ── */
+    .pp-quotes {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.25rem;
+    }
+
+    .pp-quote-card {
+      background: linear-gradient(155deg, rgba(19, 30, 54, 0.92), rgba(14, 22, 40, 0.94));
+      border: 1px solid var(--pp-border);
+      border-left: 4px solid var(--pp-gold);
+      border-radius: 20px;
+      padding: 1.65rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .pp-quote-text {
+      font-size: 0.96rem;
+      color: #e2e8f0;
+      font-style: italic;
+      margin: 0;
+      line-height: 1.68;
+    }
+
+    .pp-quote-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .pp-quote-org {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--pp-gold);
+    }
+
+    .pp-quote-role {
+      font-size: 0.78rem;
+      color: var(--pp-muted);
+    }
+
+    .pp-doc-btn {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: var(--pp-sky);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.38rem 0.85rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .pp-doc-btn:hover {
+      background: var(--pp-sky);
+      color: #082f49;
+    }
+
+    /* ── Closing CTA ── */
+    .pp-cta {
+      text-align: center;
+      background: radial-gradient(circle at 50% 0%, rgba(245, 197, 66, 0.18), transparent 60%),
+        linear-gradient(160deg, var(--pp-surface-2), var(--pp-surface));
+      border: 1px solid var(--pp-border-gold);
+      border-radius: 30px;
+      padding: clamp(2.5rem, 6vw, 4.2rem) clamp(1.2rem, 4vw, 3rem);
+    }
+
+    .pp-cta h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: clamp(1.8rem, 4vw, 2.9rem);
+      margin: 0 0 0.8rem;
+      line-height: 1.1;
+    }
+
+    .pp-cta p {
+      color: var(--pp-soft);
+      max-width: 60ch;
+      margin: 0 auto 2rem;
+    }
+
+    .pp-credits {
+      text-align: center;
+      padding: 2.2rem 1rem 3.5rem;
+      font-size: 0.82rem;
+      color: var(--pp-muted);
+    }
+
+    /* ── Native <dialog> Lightbox ── */
+    dialog.pp-lightbox {
+      width: min(94vw, 980px);
+      max-height: 92vh;
+      padding: 0;
+      border-radius: 22px;
+      border: 1px solid var(--pp-border);
+      background: #0b1222;
+      color: var(--pp-text);
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.72);
+    }
+
+    dialog.pp-lightbox:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog.pp-lightbox::backdrop {
+      background: rgba(3, 6, 14, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .pp-lb-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--pp-border);
+    }
+
+    .pp-lb-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .pp-lb-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: 1px solid var(--pp-border);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 1.3rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .pp-lb-close:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .pp-lb-body {
+      padding: 1rem;
+      text-align: center;
+      max-height: calc(92vh - 90px);
+      overflow: auto;
+    }
+
+    .pp-lb-img {
+      max-width: 100%;
+      max-height: 76vh;
+      width: auto;
+      height: auto;
+      border-radius: 12px;
+      display: inline-block;
+    }
+
+    .pp-lb-cap {
+      margin: 0.75rem auto 0;
+      max-width: 65ch;
+      font-size: 0.88rem;
+      color: var(--pp-soft);
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 960px) {
+      .pp-hero-inner {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .pp-hero-sub {
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .pp-hero-actions {
+        justify-content: center;
+      }
+      .pp-pillars,
+      .pp-steps,
+      .pp-divisions {
+        grid-template-columns: 1fr 1fr;
+      }
+      .pp-photo-card.span-7,
+      .pp-photo-card.span-5,
+      .pp-photo-card.span-6,
+      .pp-photo-card.span-4 {
+        grid-column: span 6;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .pp-nav-links {
+        display: none;
+      }
+      .pp-stats {
+        grid-template-columns: 1fr 1fr;
+      }
+      .pp-stat:nth-child(3) {
+        border-left: none;
+      }
+      .pp-pillars,
+      .pp-steps,
+      .pp-divisions,
+      .pp-quotes {
+        grid-template-columns: 1fr;
+      }
+      .pp-photo-card.span-7,
+      .pp-photo-card.span-5,
+      .pp-photo-card.span-6,
+      .pp-photo-card.span-4 {
+        grid-column: span 12;
+      }
+      .pp-hero-caption {
+        position: static;
+        margin-top: 1.5rem;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+
+<body class="pp-page">
+  <div class="pp-progress" aria-hidden="true"></div>
+
+  <!-- Sticky Cinema Navbar -->
+  <header class="pp-nav">
+    <a href="01_home_menu.html" class="pp-brand">
+      <span class="pp-brand-dot" aria-hidden="true"></span>
+      <span>Osmosis Physical</span>
+    </a>
+    <nav class="pp-nav-links" aria-label="Page sections">
+      <a href="#the-book" class="pp-nav-link">The Dictionary</a>
+      <a href="#in-action" class="pp-nav-link">Kids Playing</a>
+      <a href="#how-to-play" class="pp-nav-link">How to Play</a>
+      <a href="#endorsements" class="pp-nav-link">Approvals</a>
+    </nav>
+    <a href="01_home_menu.html" class="pp-nav-back">← Home</a>
+  </header>
+
+  <!-- HERO: Full-bleed Celebration Photo -->
+  <section class="pp-hero">
+    <img
+      src="assets/about_pdf_images/page_33_img_4.jpeg"
+      alt="Ghanaian students erupting in applause as a classmate celebrates winning an Osmosis STEM Dictionary round"
+      class="pp-hero-bg"
+      fetchpriority="high"
+      width="1280"
+      height="720"
+    >
+    <div class="pp-hero-scrim" aria-hidden="true"></div>
+
+    <div class="pp-hero-inner">
+      <div>
+        <div class="pp-kicker">🏆 6-In-1 STEM Dictionary &amp; Live Tournament</div>
+        <h1 class="pp-hero-title">
+          No Phones.<br>
+          <span class="pp-accent">Pure Joy. Real Mastery.</span>
+        </h1>
+        <p class="pp-hero-sub">
+          When you acquire the physical <strong>Science, Technology &amp; Mathematics Dictionary</strong>, learning breaks free from screens and turns into an electrifying team sport — as exciting as football or basketball, right in your classroom, living room, or youth club.
+        </p>
+        <div class="pp-hero-actions">
+          <a href="#in-action" class="pp-btn pp-btn-gold">Watch the Kids Play ↓</a>
+          <a href="#how-to-play" class="pp-btn pp-btn-ghost">How to Run a Match</a>
+        </div>
+      </div>
+
+      <aside class="pp-book-showcase" aria-label="The 6-in-1 STEM Dictionary">
+        <button type="button" class="pp-book-btn" data-lb-src="assets/stem_dictionary_cover.png" data-lb-title="The 6-In-1 STEM Dictionary" data-lb-cap="Published by UCYDE Centre, Accra • Author: Godfried Funkor • ISBN: 978-9988-2-4532-0">
+          <img
+            src="assets/stem_dictionary_cover.png"
+            alt="Cover of The 6-in-1 Science, Technology and Mathematics Dictionary"
+            class="pp-book-img"
+            width="460"
+            height="620"
+          >
+        </button>
+        <h2 class="pp-book-title">The 6-In-1 STEM Dictionary</h2>
+        <p class="pp-book-meta">With Automatic Knowledge Acquisition Game &bull; Tap cover to enlarge</p>
+      </aside>
+    </div>
+
+    <div class="pp-hero-caption">Real photograph from the STEM Dictionary — Kwabenya Atomic M/A 5 JHS, Accra</div>
+  </section>
+
+  <!-- IMPACT STATS -->
+  <div class="pp-stats-wrap">
+    <div class="pp-stats pp-reveal">
+      <div class="pp-stat">
+        <div class="pp-stat-num">6-in-1</div>
+        <div class="pp-stat-label">Subjects in One Book</div>
+        <div class="pp-stat-sub">Bio, Chem, Physics, Math, ICT &amp; Agric</div>
+      </div>
+      <div class="pp-stat">
+        <div class="pp-stat-num">7</div>
+        <div class="pp-stat-label">Tournament Stages</div>
+        <div class="pp-stat-sub">Rapid flipping to full definitions</div>
+      </div>
+      <div class="pp-stat">
+        <div class="pp-stat-num">4</div>
+        <div class="pp-stat-label">Age Divisions</div>
+        <div class="pp-stat-sub">Primary 1–3, 4–6, JHS &amp; SHS</div>
+      </div>
+      <div class="pp-stat">
+        <div class="pp-stat-num">5</div>
+        <div class="pp-stat-label">National Endorsements</div>
+        <div class="pp-stat-sub">NaCCA, CSIR, GAST, CHASS &amp; NCPTA</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WHY THE DICTIONARY IS SO GOOD -->
+  <section class="pp-section" id="the-book">
+    <div class="pp-sec-head pp-reveal">
+      <span class="pp-sec-label">Why Every Student Needs a Copy</span>
+      <h2 class="pp-sec-title">Not Just a Dictionary. A Complete STEM Powerhouse.</h2>
+      <p class="pp-sec-desc">
+        Built by university scholars, GAST professionals, and senior educationists — recommended for every student's study table, school library, and family home.
+      </p>
+    </div>
+
+    <div class="pp-pillars">
+      <article class="pp-pillar pp-reveal">
+        <div class="pp-pillar-icon" aria-hidden="true">📚</div>
+        <h3>One-Stop 6-in-1 Reference</h3>
+        <p>Packs Biology, Chemistry, Physics, Mathematics, Information Technology, and Agricultural Science into one cohesive, alphabetically indexed volume — ending the hunt across scattered textbooks.</p>
+      </article>
+
+      <article class="pp-pillar pp-reveal">
+        <div class="pp-pillar-icon" aria-hidden="true">🔬</div>
+        <h3>Lucid Diagrams &amp; Annotations</h3>
+        <p>As CSIR noted in its official review to the Minister of Education, clear diagrams, simple explanations, and real-world annotations go far beyond an ordinary dictionary.</p>
+      </article>
+
+      <article class="pp-pillar pp-reveal">
+        <div class="pp-pillar-icon" aria-hidden="true">🧠</div>
+        <h3>Fixes Chief Examiners' #1 Concern</h3>
+        <p>Directly tackles students' unfamiliarity with scientific jargon — teaching exact spelling, clear explanation, and confident use of core STEM concepts under exam pressure.</p>
+      </article>
+
+      <article class="pp-pillar pp-reveal">
+        <div class="pp-pillar-icon" aria-hidden="true">🌍</div>
+        <h3>Bridges Urban &amp; Rural Gaps</h3>
+        <p>Empowers motivated students in every school — regardless of lab size or resources — to self-learn, team up, and master technical science vocabulary with confidence.</p>
+      </article>
+
+      <article class="pp-pillar pp-reveal">
+        <div class="pp-pillar-icon" aria-hidden="true">🎮</div>
+        <h3>Built-In Osmosis / Montessori Game</h3>
+        <p>Includes cut-out alphabet &amp; number cards plus official scoring charts in the appendix so learners absorb knowledge naturally through laughter and friendly competition.</p>
+      </article>
+
+      <article class="pp-pillar pp-reveal">
+        <div class="pp-pillar-icon" aria-hidden="true">👨‍👩‍👧‍👦</div>
+        <h3>Zero-Screen Family &amp; School Play</h3>
+        <p>No battery, no data bundle, no distractions. Parents, teachers, and friends can host live tournament rounds anywhere — turning science study into unforgettable bonding.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- CINEMATIC PHOTO GALLERY: REAL CHILDREN PLAYING -->
+  <section class="pp-section" id="in-action">
+    <div class="pp-sec-head pp-reveal">
+      <span class="pp-sec-label">Real Classrooms • Real Dictionary Photos</span>
+      <h2 class="pp-sec-title">See the Energy When Kids Play Osmosis Physically</h2>
+      <p class="pp-sec-desc">
+        Every photograph below comes straight from the printed pages of the 6-in-1 STEM Dictionary — capturing pupils across Ghana racing, laughing, collaborating, and winning. Tap any photo to view fullscreen.
+      </p>
+    </div>
+
+    <div class="pp-cinema-grid">
+      <!-- Featured wide shot: hands up! -->
+      <button type="button" class="pp-photo-card span-7 pp-reveal"
+        data-lb-src="assets/about_pdf_images/page_28_img_6.jpeg"
+        data-lb-title="Hands Up! Racing to Find the Word"
+        data-lb-cap="Primary 1–3 pupils in Ashongman Estate, Accra raise their hands the instant they spot the target section in their blue 6-in-1 STEM Dictionaries.">
+        <img src="assets/about_pdf_images/page_28_img_6.jpeg" alt="Young students raising their hands excitedly with open blue STEM dictionaries" loading="lazy" width="1024" height="576">
+        <div class="pp-photo-overlay">
+          <span class="pp-photo-tag">Primary 1–3 • Live Round</span>
+          <h3 class="pp-photo-title">Hands Shoot Up First!</h3>
+          <p class="pp-photo-cap">Pure adrenaline as young scholars race to locate letters and call out answers.</p>
+        </div>
+      </button>
+
+      <!-- Joy & laughter -->
+      <button type="button" class="pp-photo-card span-5 pp-reveal"
+        data-lb-src="assets/about_pdf_images/page_28_img_7.jpeg"
+        data-lb-title="Zero Fear. Pure Joy."
+        data-lb-cap="The Osmosis Approach replaces exam anxiety with smiles, cheering, and spontaneous confidence.">
+        <img src="assets/about_pdf_images/page_28_img_7.jpeg" alt="Smiling schoolchildren celebrating and laughing during an Osmosis game round" loading="lazy" width="900" height="520">
+        <div class="pp-photo-overlay">
+          <span class="pp-photo-tag">Joyful Learning</span>
+          <h3 class="pp-photo-title">Science That Makes Kids Smile</h3>
+          <p class="pp-photo-cap">No fear, no cramming — just laughter and unstoppable curiosity.</p>
+        </div>
+      </button>
+
+      <!-- Page flipping intensity -->
+      <button type="button" class="pp-photo-card span-6 pp-reveal"
+        data-lb-src="assets/about_pdf_images/page_27_img_1.jpeg"
+        data-lb-title="Stage 1: Section Locating Race"
+        data-lb-cap="Every player keeps a copy of the STEM Dictionary open on their desk as the referee draws an alphabet card from A to Z.">
+        <img src="assets/about_pdf_images/page_27_img_1.jpeg" alt="Pupils rapidly flipping through blue STEM dictionaries at their desks" loading="lazy" width="960" height="540">
+        <div class="pp-photo-overlay">
+          <span class="pp-photo-tag">Stage 1</span>
+          <h3 class="pp-photo-title">Flipping at Lightning Speed</h3>
+          <p class="pp-photo-cap">Players race to open the exact letter section the moment it's called.</p>
+        </div>
+      </button>
+
+      <!-- Older pupils flipping -->
+      <button type="button" class="pp-photo-card span-6 pp-reveal"
+        data-lb-src="assets/about_pdf_images/page_29_img_2.jpeg"
+        data-lb-title="Stage 2: Word Finding (Primary 4–6)"
+        data-lb-cap="The referee announces a combo like 4C — pupils dive in to discover any 4-letter scientific word starting with C!">
+        <img src="assets/about_pdf_images/page_29_img_2.jpeg" alt="Older students focused while searching for scientific words in the dictionary" loading="lazy" width="960" height="540">
+        <div class="pp-photo-overlay">
+          <span class="pp-photo-tag">Stage 2 • Primary 4–6</span>
+          <h3 class="pp-photo-title">Hunting Scientific Terms</h3>
+          <p class="pp-photo-cap">Draw "4C" and race to uncover a 4-letter STEM term in section C.</p>
+        </div>
+      </button>
+
+      <!-- Pointing eagerly -->
+      <button type="button" class="pp-photo-card span-4 pp-reveal"
+        data-lb-src="assets/about_pdf_images/page_29_img_3.jpeg"
+        data-lb-title="Live Classroom Debate & Participation"
+        data-lb-cap="Every pupil stays locked in — pointing, cheering teammates, and ready to steal bonus points.">
+        <img src="assets/about_pdf_images/page_29_img_3.jpeg" alt="Students eagerly pointing and participating in a classroom quiz round" loading="lazy" width="760" height="480">
+        <div class="pp-photo-overlay">
+          <span class="pp-photo-tag">Team Spirit</span>
+          <h3 class="pp-photo-title">Every Voice Involved</h3>
+          <p class="pp-photo-cap">No passive spectators in an Osmosis match.</p>
+        </div>
+      </button>
+
+      <!-- Cutting cards -->
+      <button type="button" class="pp-photo-card span-4 pp-reveal"
+        data-lb-src="assets/about_pdf_images/page_31_img_1.jpeg"
+        data-lb-title="Preparing the Official Cards"
+        data-lb-cap="Cut the A–Z alphabet cards and number cards right out of the dictionary's Appendix into separate bowls.">
+        <img src="assets/about_pdf_images/page_31_img_1.jpeg" alt="Students cutting alphabet and number game cards into a blue container" loading="lazy" width="760" height="480">
+        <div class="pp-photo-overlay">
+          <span class="pp-photo-tag">Game Setup</span>
+          <h3 class="pp-photo-title">Cut, Shake &amp; Draw</h3>
+          <p class="pp-photo-cap">Everything you need comes inside the book.</p>
+        </div>
+      </button>
+
+      <!-- Reading definition -->
+      <button type="button" class="pp-photo-card span-4 pp-reveal"
+        data-lb-src="assets/about_pdf_images/page_32_img_2.jpeg"
+        data-lb-title="Reading Definitions for Bonus Points"
+        data-lb-cap="Reading a complete scientific definition accurately earns extra bonus points for your group!">
+        <img src="assets/about_pdf_images/page_32_img_2.jpeg" alt="Student standing to read a scientific definition aloud from the dictionary" loading="lazy" width="760" height="480">
+        <div class="pp-photo-overlay">
+          <span class="pp-photo-tag">Stage 5 • Definitions</span>
+          <h3 class="pp-photo-title">Read It Right, Score Big</h3>
+          <p class="pp-photo-cap">Mastering both the word and its exact meaning.</p>
+        </div>
+      </button>
+
+      <!-- JHS teamwork -->
+      <button type="button" class="pp-photo-card span-6 pp-reveal"
+        data-lb-src="assets/about_pdf_images/page_33_img_1.jpeg"
+        data-lb-title="Stage 6: JHS Team Written Revision"
+        data-lb-cap="Pupils at Kwabenya Atomic M/A 5 JHS, Accra collaborate in sub-groups of three to craft thorough written definitions from memory.">
+        <img src="assets/about_pdf_images/page_33_img_1.jpeg" alt="Junior High School students huddled together writing science definitions as a team" loading="lazy" width="900" height="540">
+        <div class="pp-photo-overlay">
+          <span class="pp-photo-tag">Kwabenya Atomic JHS</span>
+          <h3 class="pp-photo-title">Collaboration Under Pressure</h3>
+          <p class="pp-photo-cap">Teams of three put their heads together for up to 30 marks per term.</p>
+        </div>
+      </button>
+
+      <!-- SHS focus -->
+      <button type="button" class="pp-photo-card span-6 pp-reveal"
+        data-lb-src="assets/about_pdf_images/page_35_img_5.jpeg"
+        data-lb-title="SHS Mastery: West Africa Senior High School"
+        data-lb-cap="Senior High students write full definitions, diagrams, examples, and real-world applications completely from memory.">
+        <img src="assets/about_pdf_images/page_35_img_5.jpeg" alt="Senior High School students intently writing definitions from memory" loading="lazy" width="900" height="540">
+        <div class="pp-photo-overlay">
+          <span class="pp-photo-tag">West Africa SHS • Accra</span>
+          <h3 class="pp-photo-title">Built for Exam Excellence</h3>
+          <p class="pp-photo-cap">From definition to diagrams, examples &amp; real-world applications.</p>
+        </div>
+      </button>
+    </div>
+  </section>
+
+  <!-- HOW TO PLAY PHYSICALLY -->
+  <section class="pp-band" id="how-to-play">
+    <div class="pp-section">
+      <div class="pp-sec-head pp-reveal">
+        <span class="pp-sec-label">Tournament Blueprint</span>
+        <h2 class="pp-sec-title">How to Play Physically in 3 Easy Steps</h2>
+        <p class="pp-sec-desc">
+          Set up a live Osmosis match in under five minutes using the physical STEM Dictionary and the detachable cards &amp; scoring chart in its appendix.
+        </p>
+      </div>
+
+      <div class="pp-steps">
+        <div class="pp-step pp-reveal">
+          <div class="pp-step-num">01</div>
+          <h3>Prepare the Card Bowls</h3>
+          <p>Cut the 26 alphabet cards (A–Z) and the number cards from the book's Appendix. Place letters in one container and numbers in another so coordinators can shake and draw cleanly.</p>
+        </div>
+        <div class="pp-step pp-reveal">
+          <div class="pp-step-num">02</div>
+          <h3>Form Teams &amp; Tables</h3>
+          <p>Split friends or classmates into balanced groups. Give every participant their own table and a copy of the 6-in-1 STEM Dictionary, then appoint a Coordinator and Score Master/Mistress.</p>
+        </div>
+        <div class="pp-step pp-reveal">
+          <div class="pp-step-num">03</div>
+          <h3>Run the Rounds &amp; Crown Champions</h3>
+          <p>Play through locating sections, finding words, oral recall, written recall, finding meanings, and written definition mastery — tally scores on the official A–M &amp; N–Z charts and celebrate!</p>
+        </div>
+      </div>
+
+      <div class="pp-divisions">
+        <div class="pp-div-card pp-reveal">
+          <h4>Primary 1–3 Division</h4>
+          <ul>
+            <li><strong>10 number cards</strong> to start with confidence</li>
+            <li>Section locating earns <strong>5 marks</strong> per round</li>
+            <li>Oral &amp; written recall of discovered words</li>
+            <li>Reading definitions aloud earns <strong>+2 bonus marks</strong></li>
+          </ul>
+        </div>
+
+        <div class="pp-div-card gold pp-reveal">
+          <h4>Primary 4–6 &amp; JHS Division</h4>
+          <ul>
+            <li><strong>15–20 number cards</strong> for bigger word hunts</li>
+            <li>Word location awards <strong>10 pts</strong> (or letter count!)</li>
+            <li>Oral revision worth <strong>20 pts</strong> per accurate recall</li>
+            <li>Sub-groups of 3 compete in written definition rounds</li>
+          </ul>
+        </div>
+
+        <div class="pp-div-card emerald pp-reveal">
+          <h4>SHS, TVET &amp; Colleges</h4>
+          <ul>
+            <li>Full 6–7 stage tournament flow</li>
+            <li>Up to <strong>30 marks per question</strong> on Stage 6 written mastery</li>
+            <li>Graded on definition, explanation, diagrams, examples &amp; uses</li>
+            <li><strong>+5 bonus marks</strong> for valid details beyond the dictionary</li>
+          </ul>
+        </div>
+      </div>
+
+      <div style="text-align:center; margin-top:2rem; display:flex; justify-content:center; gap:0.85rem; flex-wrap:wrap;">
+        <button type="button" class="pp-btn pp-btn-ghost" data-lb-src="assets/about_pdf_pages/page_25.jpg" data-lb-title="Official Scoring Chart: Letters A to M (Page 25)" data-lb-cap="Detachable master scorecard straight from the 6-in-1 STEM Dictionary.">📋 View Scoring Chart (A–M)</button>
+        <button type="button" class="pp-btn pp-btn-ghost" data-lb-src="assets/about_pdf_pages/page_26.jpg" data-lb-title="Official Scoring Chart: Letters N to Z (Page 26)" data-lb-cap="Second half of the master scorecard for tournament referees.">📋 View Scoring Chart (N–Z)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- OFFICIAL ENDORSEMENTS -->
+  <section class="pp-section" id="endorsements">
+    <div class="pp-sec-head pp-reveal">
+      <span class="pp-sec-label">Trusted Nationwide</span>
+      <h2 class="pp-sec-title">Words Straight From the Official Letters</h2>
+      <p class="pp-sec-desc">
+        Reviewed, assessed, and recommended by Ghana's leading education, science, principal, and parent institutions. Inspect any original scanned letter.
+      </p>
+    </div>
+
+    <div class="pp-quotes">
+      <article class="pp-quote-card pp-reveal">
+        <p class="pp-quote-text">“With six subjects all packed into one book, it offers a one-stop, desktop and comprehensive reference material for the student and teacher… It seeks to help bridge the yawning gap in science subjects mastering between less endowed schools in the rural areas and urban centres.”</p>
+        <div class="pp-quote-foot">
+          <div>
+            <div class="pp-quote-org">CSIR — Council for Scientific &amp; Industrial Research</div>
+            <div class="pp-quote-role">Head Office Assessment to the Hon. Minister of Education (7 May 2018)</div>
+          </div>
+          <button type="button" class="pp-doc-btn" data-lb-src="assets/about_pdf_pages/page_5.jpg" data-lb-title="CSIR Official Assessment Letter (Page 5)" data-lb-cap="Submitted by the Governing body of CSIR to the Minister of Education.">Inspect Letter</button>
+        </div>
+      </article>
+
+      <article class="pp-quote-card pp-reveal">
+        <p class="pp-quote-text">“This innovative and comprehensive dictionary must, therefore, be found on the study table of every student, on the shelves of all school libraries and every family must possess a copy for daily reference and playing the osmosis game.”</p>
+        <div class="pp-quote-foot">
+          <div>
+            <div class="pp-quote-org">ACP &amp; CHASS President</div>
+            <div class="pp-quote-role">Samuel Ofori-Adjei, Headmaster of Accra Academy</div>
+          </div>
+          <button type="button" class="pp-doc-btn" data-lb-src="assets/about_pdf_pages/page_12.jpg" data-lb-title="ACP & CHASS Recommendation (Page 12)" data-lb-cap="Assessment by Samuel Ofori-Adjei, President of the African Confederation of Principals & CHASS.">Inspect Letter</button>
+        </div>
+      </article>
+
+      <article class="pp-quote-card pp-reveal">
+        <p class="pp-quote-text">“There is a fascinating game attached to this book which can be used to stimulate keen interest in science, help students to master the scientific language at tender ages and make the teaching, learning and passing of science examinations a pleasure.”</p>
+        <div class="pp-quote-foot">
+          <div>
+            <div class="pp-quote-org">GAST — Ghana Association of Science Teachers</div>
+            <div class="pp-quote-role">National Secretariat Assessment &amp; Recommendation</div>
+          </div>
+          <button type="button" class="pp-doc-btn" data-lb-src="assets/about_pdf_pages/page_9.jpg" data-lb-title="GAST Official Assessment (Page 9)" data-lb-cap="Assessment and recommendation by the Ghana Association of Science Teachers.">Inspect Letter</button>
+        </div>
+      </article>
+
+      <article class="pp-quote-card pp-reveal">
+        <p class="pp-quote-text">“The material is recommended for use as a reference for SHS, Technical and Vocational Institutions and for optional purchase.”</p>
+        <div class="pp-quote-foot">
+          <div>
+            <div class="pp-quote-org">Ministry of Education — NaCCA</div>
+            <div class="pp-quote-role">National Council for Curriculum &amp; Assessment (25 Nov 2018)</div>
+          </div>
+          <button type="button" class="pp-doc-btn" data-lb-src="assets/about_pdf_pages/page_11.jpg" data-lb-title="NaCCA Official Approval Letter (Page 11)" data-lb-cap="Signed by Felicia Boakye-Yiadom (Mrs), Acting Executive Secretary, NaCCA.">Inspect Letter</button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- CLOSING CTA -->
+  <section class="pp-section" style="padding-top: 1rem;">
+    <div class="pp-cta pp-reveal">
+      <div class="pp-kicker" style="margin-bottom:1rem;">📖 Acquire Your Copy • Gather Your Friends</div>
+      <h2>Turn Every Table Into a STEM Arena</h2>
+      <p>
+        Whether you're hosting a lively Saturday family game, running a school-wide inter-house tournament, or revising quietly for exams, the <strong>6-in-1 STEM Dictionary</strong> transforms science from fear into your favorite game.
+      </p>
+      <div class="pp-hero-actions" style="justify-content:center;">
+        <a href="01_home_menu.html" class="pp-btn pp-btn-gold">← Back to Main Menu</a>
+        <a href="module_about.html" class="pp-btn pp-btn-ghost">Full Story &amp; All Scans</a>
+        <a href="02_campaign_setup.html" class="pp-btn pp-btn-ghost">Play Digital Solo →</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="pp-credits">
+    Published by <strong>UCYDE Centre</strong> (The University Child &amp; Youth Development Centre, Accra) &bull;
+    Author &amp; Publisher: <strong>Godfried Funkor</strong> &bull;
+    Digital Game Engineering: <strong>Godfried Funkor &amp; Desmond Mifetu</strong> &bull;
+    ISBN: <strong>978-9988-2-4532-0</strong>
+  </footer>
+
+  <!-- Native <dialog> Lightbox with closedby="any" light dismiss -->
+  <dialog id="pp-lightbox" class="pp-lightbox" closedby="any" aria-labelledby="pp-lb-title">
+    <div class="pp-lb-head">
+      <h2 id="pp-lb-title" class="pp-lb-title">Preview</h2>
+      <form method="dialog" style="margin:0;">
+        <button type="submit" class="pp-lb-close" aria-label="Close preview">&times;</button>
+      </form>
+    </div>
+    <div class="pp-lb-body">
+      <img id="pp-lb-img" class="pp-lb-img" src="" alt="Enlarged dictionary preview">
+      <p id="pp-lb-cap" class="pp-lb-cap"></p>
+    </div>
+  </dialog>
+
+  <script src="core_shared_state.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      // 1. Native <dialog> Lightbox for photos & official document scans
+      const dialog = document.getElementById('pp-lightbox');
+      const lbTitle = document.getElementById('pp-lb-title');
+      const lbImg = document.getElementById('pp-lb-img');
+      const lbCap = document.getElementById('pp-lb-cap');
+
+      document.querySelectorAll('[data-lb-src]').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+          if (!dialog) return;
+          lbTitle.textContent = trigger.getAttribute('data-lb-title') || 'Preview';
+          lbImg.src = trigger.getAttribute('data-lb-src');
+          lbImg.alt = lbTitle.textContent;
+          lbCap.textContent = trigger.getAttribute('data-lb-cap') || '';
+          if (typeof dialog.showModal === 'function') dialog.showModal();
+          else dialog.setAttribute('open', '');
+        });
+      });
+
+      // Fallback light-dismiss for browsers without <dialog closedby="any"> (e.g. Safari)
+      if (dialog && !('closedBy' in HTMLDialogElement.prototype)) {
+        let pressedOutside = false;
+        const outside = (e) => {
+          const r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); });
+        dialog.addEventListener('pointerup', (e) => {
+          if (pressedOutside && outside(e)) dialog.close();
+        });
+      }
+
+      if (dialog) {
+        dialog.addEventListener('close', () => {
+          dialog.returnValue = '';
+          lbImg.src = '';
+        });
+      }
+
+      // 2. Fallback scroll reveal ONLY when native CSS scroll-driven animations are unavailable
+      const supportsSDA = CSS.supports && CSS.supports('(animation-timeline: view()) and (animation-range: entry)');
+      const wantsMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+      if (!supportsSDA && wantsMotion && 'IntersectionObserver' in window) {
+        const reveals = document.querySelectorAll('.pp-reveal');
+        reveals.forEach((el) => el.classList.add('pp-io-init'));
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('pp-io-in');
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+        reveals.forEach((el) => io.observe(el));
+      }
+    })();
+  </script>
+  <script src="micro_animations.js" defer></script>
+</body>
+
+</html>

@@ -133,8 +133,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (friendsContinueBtn) {
     friendsContinueBtn.addEventListener('click', () => {
-      // Close the popup and remain on the home page
       friendsOverlay.classList.remove('active');
+      navigate('module_play_physical.html');
     });
   }
 

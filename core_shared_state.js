@@ -682,7 +682,7 @@ const MusicManager = {
     if (f.includes('word_hunt') || f.includes('10_stage8_recall_test') || f.includes('10c_review_desk')) {
       return 'hunt';
     }
-    if (f.includes('module_about')) {
+    if (f.includes('module_about') || f.includes('module_play_physical')) {
       return 'about';
     }
     if (f.includes('module_library') || f.includes('module_archives') || f.includes('module_profile')) {
@@ -1505,6 +1505,8 @@ function injectUniversalNavBar() {
     'module_library.html': '01_home_menu.html',
     'module_archives.html': '01_home_menu.html',
     'module_profile.html': '01_home_menu.html',
+    'module_about.html': '01_home_menu.html',
+    'module_play_physical.html': '01_home_menu.html',
     'multiplayer_lobby.html': '01_home_menu.html',
     'multiplayer_results.html': '01_home_menu.html'
   };
