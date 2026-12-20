@@ -890,9 +890,7 @@ const MusicManager = {
     btn.title = waiting ? 'Tap anywhere (or here) to start music' : (on ? 'Mute background music' : 'Play background music');
     btn.setAttribute('aria-label', btn.title);
     btn.style.opacity = on ? '0.96' : '0.58';
-    btn.style.boxShadow = waiting
-      ? '0 0 0 4px rgba(79,70,229,0.28), 0 4px 14px rgba(15,23,42,0.18)'
-      : '0 4px 14px rgba(15,23,42,0.14)';
+    btn.style.boxShadow = '0 3px 10px rgba(15,23,42,0.12)';
 
     if (nextBtn) {
       const mood = this._currentMood || this.getMoodForPage();

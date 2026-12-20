@@ -91,7 +91,6 @@
     .pp-brand {
       display: inline-flex;
       align-items: center;
-      gap: 0.55rem;
       text-decoration: none;
       color: var(--pp-navy);
       font-family: 'Outfit', sans-serif;
@@ -99,14 +98,6 @@
       font-size: 1.08rem;
       letter-spacing: 0.2px;
       white-space: nowrap;
-    }
-
-    .pp-brand-dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--pp-gold-bright), var(--pp-navy));
-      box-shadow: 0 0 10px rgba(184, 126, 18, 0.45);
     }
 
     .pp-nav-links {
@@ -157,11 +148,11 @@
       position: fixed;
       top: 0;
       left: 0;
-      height: 3.5px;
+      height: 3px;
       width: 100%;
       transform-origin: left center;
       transform: scaleX(0);
-      background: linear-gradient(90deg, var(--pp-navy), var(--pp-gold-bright), var(--pp-emerald));
+      background: var(--pp-navy);
       z-index: 9010;
       pointer-events: none;
     }
@@ -271,11 +262,7 @@
     }
 
     .pp-hero-title .pp-accent {
-      background: linear-gradient(120deg, var(--pp-navy) 0%, #24578f 48%, var(--pp-gold) 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      text-shadow: none;
+      color: var(--pp-navy);
     }
 
     .pp-hero-sub {
@@ -546,16 +533,13 @@
     }
 
     .pp-pillar-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #fff6df, #f5e6c4);
-      border: 1px solid var(--pp-border-gold);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.45rem;
-      margin-bottom: 1rem;
+      display: inline-block;
+      color: var(--pp-gold);
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      margin-bottom: 0.7rem;
     }
 
     .pp-pillar h3 {
@@ -999,7 +983,6 @@
   <!-- Sticky Cinema Navbar -->
   <header class="pp-nav">
     <a href="01_home_menu.html" class="pp-brand">
-      <span class="pp-brand-dot" aria-hidden="true"></span>
       <span>Osmosis Physical</span>
     </a>
     <nav class="pp-nav-links" aria-label="Page sections">
@@ -1025,7 +1008,7 @@
 
     <div class="pp-hero-inner">
       <div>
-        <div class="pp-kicker">🏆 6-In-1 STEM Dictionary &amp; Live Tournament</div>
+        <div class="pp-kicker">6-In-1 STEM Dictionary &amp; Live Tournament</div>
         <h1 class="pp-hero-title">
           No Phones.<br>
           <span class="pp-accent">Pure Joy. Real Mastery.</span>
@@ -1095,37 +1078,37 @@
 
     <div class="pp-pillars">
       <article class="pp-pillar pp-reveal">
-        <div class="pp-pillar-icon" aria-hidden="true">📚</div>
+        <div class="pp-pillar-icon">01</div>
         <h3>One-Stop 6-in-1 Reference</h3>
         <p>Packs Biology, Chemistry, Physics, Mathematics, Information Technology, and Agricultural Science into one cohesive, alphabetically indexed volume — ending the hunt across scattered textbooks.</p>
       </article>
 
       <article class="pp-pillar pp-reveal">
-        <div class="pp-pillar-icon" aria-hidden="true">🔬</div>
+        <div class="pp-pillar-icon">02</div>
         <h3>Lucid Diagrams &amp; Annotations</h3>
         <p>As CSIR noted in its official review to the Minister of Education, clear diagrams, simple explanations, and real-world annotations go far beyond an ordinary dictionary.</p>
       </article>
 
       <article class="pp-pillar pp-reveal">
-        <div class="pp-pillar-icon" aria-hidden="true">🧠</div>
+        <div class="pp-pillar-icon">03</div>
         <h3>Fixes Chief Examiners' #1 Concern</h3>
         <p>Directly tackles students' unfamiliarity with scientific jargon — teaching exact spelling, clear explanation, and confident use of core STEM concepts under exam pressure.</p>
       </article>
 
       <article class="pp-pillar pp-reveal">
-        <div class="pp-pillar-icon" aria-hidden="true">🌍</div>
+        <div class="pp-pillar-icon">04</div>
         <h3>Bridges Urban &amp; Rural Gaps</h3>
         <p>Empowers motivated students in every school — regardless of lab size or resources — to self-learn, team up, and master technical science vocabulary with confidence.</p>
       </article>
 
       <article class="pp-pillar pp-reveal">
-        <div class="pp-pillar-icon" aria-hidden="true">🎮</div>
+        <div class="pp-pillar-icon">05</div>
         <h3>Built-In Osmosis / Montessori Game</h3>
         <p>Includes cut-out alphabet &amp; number cards plus official scoring charts in the appendix so learners absorb knowledge naturally through laughter and friendly competition.</p>
       </article>
 
       <article class="pp-pillar pp-reveal">
-        <div class="pp-pillar-icon" aria-hidden="true">👨‍👩‍👧‍👦</div>
+        <div class="pp-pillar-icon">06</div>
         <h3>Zero-Screen Family &amp; School Play</h3>
         <p>No battery, no data bundle, no distractions. Parents, teachers, and friends can host live tournament rounds anywhere — turning science study into unforgettable bonding.</p>
       </article>
@@ -1403,7 +1386,7 @@
   <!-- CLOSING CTA -->
   <section class="pp-section" style="padding-top: 1rem;">
     <div class="pp-cta pp-reveal">
-      <div class="pp-kicker" style="margin-bottom:1rem;">📖 Acquire Your Copy • Gather Your Friends</div>
+      <div class="pp-kicker" style="margin-bottom:1rem;">Acquire Your Copy &bull; Gather Your Friends</div>
       <h2>Turn Every Table Into a STEM Arena</h2>
       <p>
         Whether you're hosting a lively Saturday family game, running a school-wide inter-house tournament, or revising quietly for exams, the <strong>6-in-1 STEM Dictionary</strong> transforms science from fear into your favorite game.

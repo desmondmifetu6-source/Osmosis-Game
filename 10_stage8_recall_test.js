@@ -77,7 +77,7 @@ const Stage7Controller = {
       helpSubEl: document.getElementById('s8-help-sub'),
       helpFullWordEl: document.getElementById('s8-help-full-word'),
       helpFullMeaningEl: document.getElementById('s8-help-full-meaning'),
-      helpMetersEl: document.getElementById('s8-help-meters'),
+      helpUsesTextEl: document.getElementById('s8-help-uses-text'),
       helpSpeakBtn: document.getElementById('s8-help-speak-btn')
     };
   },
@@ -534,17 +534,6 @@ const Stage7Controller = {
     }
   },
 
-  renderHelpMeters() {
-    const el = this.state.domCache.helpMetersEl;
-    if (!el) return;
-    el.innerHTML = '';
-    for (let i = 0; i < this.CONFIG.MAX_HELP_DESK_USES; i++) {
-      const dot = document.createElement('span');
-      dot.className = 's8-help-dot' + (i < this.state.helpDeskUsesLeft ? ' full' : '');
-      el.appendChild(dot);
-    }
-  },
-
   openHelpDesk() {
     const { domCache, phase, idx, sequence, helpDeskUsesLeft, helpUnlockedIdx } = this.state;
     if (phase !== 'answer' || !domCache.helpOverlay) return;
@@ -580,7 +569,9 @@ const Stage7Controller = {
       }
     }
 
-    this.renderHelpMeters();
+    if (domCache.helpUsesTextEl) {
+      domCache.helpUsesTextEl.textContent = `${this.state.helpDeskUsesLeft} left`;
+    }
     this.updateHelpDeskUI();
     domCache.helpOverlay.classList.add('open');
   },
