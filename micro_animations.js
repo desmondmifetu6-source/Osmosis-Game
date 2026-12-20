@@ -234,14 +234,29 @@
   // ── 4. Lottie Data Preloader ───────────────────────────────────────
   // ⚡ PERF FIX: Only preload Lottie assets on pages that actually use them.
   // Home menu and setup pages never show Lottie animations — skip the CDN fetch entirely.
-  const LOTTIE_PAGES = /^(03_|04_|05_|06_|07_|08_|09_|10_|11_results|multiplayer_results|module_word_hunt)/i;
+  const LOTTIE_PAGES = /^(03_|04_|05_|06_|07_|08_|08b_|09_|10_|10b_|11_results|multiplayer_results|module_word_hunt)/i;
   const needsLottie = LOTTIE_PAGES.test(pageName);
 
   let lottieCorrectData = null;
   let lottieChickData = null;
+  let lottieChickPromise = null;
   let correctAnimEl = null;
   let correctAnimInstance = null;
   let correctAnimTimer = null;
+
+  function fetchChickData() {
+    if (lottieChickData) return Promise.resolve(lottieChickData);
+    if (!lottieChickPromise) {
+      lottieChickPromise = fetch(ANIM_PATH + 'hatching-chick.json')
+        .then(r => r.json())
+        .then(d => {
+          lottieChickData = d;
+          return d;
+        })
+        .catch(() => null);
+    }
+    return lottieChickPromise;
+  }
 
   function preloadAssets() {
     // ⚡ PERF FIX: Skip all network fetches + CDN script injection on non-game pages.
@@ -252,10 +267,7 @@
       .then(d => { lottieCorrectData = d; })
       .catch(() => {});
 
-    fetch(ANIM_PATH + 'hatching-chick.json')
-      .then(r => r.json())
-      .then(d => { lottieChickData = d; })
-      .catch(() => {});
+    fetchChickData();
 
     // Ensure Lottie engine is ready
     ensureLottieLibrary();
@@ -428,8 +440,71 @@
   }
 
   // ── 8. Page Specific Embeds (Hall of Fame & Results) ────────────────
+  function mountHatchingChick(targetContainer) {
+    if (!targetContainer || targetContainer._chickMounted) return;
+    targetContainer._chickMounted = true;
+
+    let rendered = false;
+    const renderLottie = () => {
+      if (rendered || !targetContainer) return;
+      if (lottieChickData && window.lottie) {
+        try {
+          targetContainer.innerHTML = '';
+          window.lottie.loadAnimation({
+            container: targetContainer,
+            renderer: 'svg',
+            loop: true,
+            autoplay: true,
+            animationData: lottieChickData
+          });
+          rendered = true;
+        } catch (_) {}
+      }
+    };
+
+    const renderFallback = () => {
+      if (rendered || !targetContainer) return;
+      rendered = true;
+      targetContainer.innerHTML = `
+        <video autoplay muted loop playsinline style="width:100%;height:100%;border-radius:50%;object-fit:cover;">
+          <source src="${ANIM_PATH}Success Loader.mp4" type="video/mp4">
+        </video>
+      `;
+    };
+
+    Promise.all([
+      fetchChickData(),
+      new Promise(resolve => ensureLottieLibrary(resolve))
+    ]).then(() => {
+      renderLottie();
+      if (!rendered) renderFallback();
+    });
+
+    // Safety fallback only if CDN/fetch takes unusually long
+    setTimeout(() => {
+      if (!rendered) {
+        renderLottie();
+        if (!rendered) renderFallback();
+      }
+    }, 3500);
+  }
+
   function runPageSpecific() {
-    // ── Hall of Fame (10b_stage8_complete.html) retains its original trophy without tick replacement ──
+    // ── Hall of Fame (10b_stage8_complete.html): Show Hatching Egg alongside the Trophy ──
+    if (pageName === '10b_stage8_complete.html') {
+      const iconHost = document.querySelector('.hof-congrats-icon');
+      if (iconHost && !document.getElementById('osmosis-hof-chick-wrap')) {
+        const chickWrap = document.createElement('div');
+        chickWrap.id = 'osmosis-hof-chick-wrap';
+        chickWrap.className = 'osmosis-chick-box';
+        chickWrap.innerHTML = `
+          <div class="osmosis-chick-container" id="osmosis-hof-chick-container" style="width:155px;height:155px;"></div>
+          <div class="osmosis-chick-caption">🐣 Scholar Hatched!</div>
+        `;
+        iconHost.replaceWith(chickWrap);
+        mountHatchingChick(document.getElementById('osmosis-hof-chick-container'));
+      }
+    }
 
     // ── Final Results (11_results.html & multiplayer_results.html) ──
     if (pageName === '11_results.html' || pageName === 'multiplayer_results.html') {
@@ -446,34 +521,7 @@
           <div class="osmosis-chick-caption">🐣 Scholar Hatched!</div>
         `;
         host.parentNode.insertBefore(chickWrap, host);
-
-        const targetContainer = document.getElementById('osmosis-chick-lottie-container');
-
-        const loadChickAnim = () => {
-          if (lottieChickData && window.lottie && targetContainer) {
-            try {
-              window.lottie.loadAnimation({
-                container: targetContainer,
-                renderer: 'svg',
-                loop: true,
-                autoplay: true,
-                animationData: lottieChickData
-              });
-              return;
-            } catch (_) {}
-          }
-          // If offline or data not ready, fallback to high-res video or emoji
-          if (targetContainer) {
-            targetContainer.innerHTML = `
-              <video autoplay muted loop playsinline style="width:100%;height:100%;border-radius:50%;object-fit:cover;">
-                <source src="${ANIM_PATH}Success Loader.mp4" type="video/mp4">
-              </video>
-            `;
-          }
-        };
-
-        ensureLottieLibrary(loadChickAnim);
-        setTimeout(loadChickAnim, 500);
+        mountHatchingChick(document.getElementById('osmosis-chick-lottie-container'));
       }
     }
   }
