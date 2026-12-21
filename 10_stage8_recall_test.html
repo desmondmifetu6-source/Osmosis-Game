@@ -956,21 +956,19 @@
             <p class="s8-help-sub" id="s8-help-sub">Use a lifeline when you're stuck — no points lost!</p>
           </div>
         </div>
-        <button type="button" id="s8-help-close-btn" class="s8-help-close" aria-label="Close Help Desk">&times;</button>
+        <div style="display: flex; align-items: center; gap: 0.45rem; flex-shrink: 0;">
+          <button type="button" id="s8-help-speak-btn" class="s8-voice-btn" title="Read word and definition aloud">🔊 Read Aloud</button>
+          <button type="button" id="s8-help-close-btn" class="s8-help-close" aria-label="Close Help Desk">&times;</button>
+        </div>
       </div>
 
       <div class="s8-help-section">
         <div class="s8-help-label">
           <span>Word &amp; Definition</span>
-          <span class="s8-help-meters" id="s8-help-meters" aria-hidden="true"></span>
           <span id="s8-help-uses-text"></span>
         </div>
         <div id="s8-help-full-word" class="s8-help-full-word"></div>
         <p id="s8-help-full-meaning" class="s8-help-full-meaning"></p>
-      </div>
-
-      <div class="s8-help-actions">
-        <button type="button" id="s8-help-speak-btn" class="s8-help-action-btn">🔊 Read Aloud</button>
       </div>
 
       <button type="button" id="s8-help-resume-btn" class="s8-help-footer-btn">Got It — Back to Test</button>

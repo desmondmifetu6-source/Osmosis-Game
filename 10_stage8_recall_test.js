@@ -17,7 +17,6 @@ const Stage7Controller = {
     phase: 'intro',
     stageStartScore: 0,
     isFinishing: false,
-    isSecondChance: false,
     flashTimer: null,
     flashCapTimer: null,
     helpDeskUsesLeft: 2,
@@ -392,7 +391,6 @@ const Stage7Controller = {
     if (typeof VoiceManager !== 'undefined') {
       try { VoiceManager.stop(); } catch (_) { }
     }
-    this.state.isSecondChance = false;
     this.state.helpUnlockedIdx = null;
     this.state.idx += 1;
     if (this.state.idx >= this.state.sequence.length) {
@@ -470,13 +468,6 @@ const Stage7Controller = {
     if (phase !== 'answer') return;
 
     this.submitAnswer();
-  },
-
-  triggerFlashSequence(word, meaning) {
-    this.startFlashCountdown(word, meaning, {
-      minMs: 2500,
-      hiddenNote: 'Try again! (Half points available)'
-    });
   },
 
   // ── Help Desk (Lightbulb Lifeline — 2 Uses Total) ───────────────
@@ -600,64 +591,20 @@ const Stage7Controller = {
   },
 
   submitAnswer() {
-    const { domCache, sequence, idx, isSecondChance, gameData } = this.state;
+    const { domCache, sequence, idx, gameData } = this.state;
     const word = sequence[idx];
     const meaning = this.getWordMeaning(word);
     const userWord = domCache.wordInput ? domCache.wordInput.value : '';
     const userMeaning = domCache.meaningInput ? domCache.meaningInput.value : '';
 
     const g = this.gradeAttempt(userWord, userMeaning, word, meaning);
-    const isBad = (!g.wOk && g.mRatio < 0.50);
     const isPerfect = (g.wOk && g.mRatio >= 0.8);
 
-    if (isBad && !isSecondChance) {
-      // Trigger Second Chance via Popup only if they totally failed
-      this.state.isSecondChance = true;
-
-      const promptText = "Incorrect. You have a second chance for half points. Prepare to read carefully...";
-
-      if (typeof window.showModal === 'function') {
-        window.showModal(
-          "Second Chance",
-          promptText,
-          () => {
-            this.triggerFlashSequence(word, meaning);
-          },
-          () => {
-            // Forfeit Logic: Show answer, no points, move to next
-            if (domCache.feedbackEl) {
-              domCache.feedbackEl.className = 'nd-feedback bad';
-              domCache.feedbackEl.textContent = "Forfeited. Look at the answer and click next.";
-            }
-            this.renderRevealedAnswer(word, meaning);
-            this.state.phase = 'next';
-            this.closeHelpDesk({ restoreFocus: false });
-            this.updateHelpDeskUI();
-            if (domCache.mainBtn) {
-              domCache.mainBtn.disabled = false;
-              domCache.mainBtn.textContent = (idx === sequence.length - 1) ? 'Finish to Results' : 'Next';
-            }
-          }
-        );
-      } else {
-        // Fallback if modal system is somehow missing
-        if (domCache.feedbackEl) {
-          domCache.feedbackEl.className = 'nd-feedback partial';
-          domCache.feedbackEl.textContent = promptText;
-        }
-        setTimeout(() => this.triggerFlashSequence(word, meaning), 1000);
-      }
-
-      if (typeof AudioManager !== 'undefined') AudioManager.play('error');
-      return;
-    }
-
-    // Final grading (either perfect on first try, or any result on second try)
+    // Final grading on single attempt
     if (typeof sharedState.recordWordMastery === 'function') {
       sharedState.recordWordMastery(word, isPerfect || (g.wOk && g.mRatio >= 0.50));
     }
-    let finalPts = g.pts;
-    if (isSecondChance) finalPts = Math.round(finalPts / 2);
+    const finalPts = g.pts;
 
     gameData.score = (gameData.score || 0) + finalPts;
     if (domCache.scoreEl) domCache.scoreEl.textContent = gameData.score;
