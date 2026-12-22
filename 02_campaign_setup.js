@@ -27,11 +27,43 @@ document.addEventListener('DOMContentLoaded', () => {
   const rulesScreen = document.getElementById('rules-screen');
   const generatorScreen = document.getElementById('generator-screen');
   const rulesContinueBtn = document.getElementById('rules-continue-btn');
+  const rulesReplayBtn = document.getElementById('rules-replay-btn');
+  const setupReplayBtn = document.getElementById('setup-replay-btn');
 
   let _activeCipherInterval = null;
+  let _lastAssignmentSpeech = '';
+  let _rulesSpeakTimer = null;
+
+  function stopVoice() {
+    if (_rulesSpeakTimer) {
+      clearTimeout(_rulesSpeakTimer);
+      _rulesSpeakTimer = null;
+    }
+    if (typeof VoiceManager !== 'undefined') {
+      try { VoiceManager.stop(); } catch (_) {}
+    }
+  }
+
+  function speakText(text) {
+    if (!text || typeof VoiceManager === 'undefined') return;
+    if (typeof AudioManager !== 'undefined') {
+      try { AudioManager.init(); } catch (_) {}
+    }
+    VoiceManager.speak(text, {
+      force: true,
+      rate: 0.94,
+      pitch: 1.03
+    });
+  }
+
+  function speakRules() {
+    const msg = 'Stage 1: Word Selection. Selection: Words are selected randomly with alphabets and numbers, alpha-numeric. Logic: The letter indicates the section of the dictionary, and the number indicates the word length. Your goal: Identify and select the target word from the projected list as fast as possible.';
+    speakText(msg);
+  }
 
   // 4. Navigation Helper
   function navigate(url) {
+    stopVoice();
     if (typeof window.navigateWithTransition === 'function') navigateWithTransition(url);
     else window.location.href = url;
   }
@@ -54,11 +86,27 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function showGeneratorAndRun() {
+    stopVoice();
     syncGameDataFromStorage();
     if (rulesScreen) rulesScreen.style.display = 'none';
     if (generatorScreen) generatorScreen.style.display = 'block';
     if (setupContinueBtn) setupContinueBtn.style.display = 'none';
+    if (setupReplayBtn) setupReplayBtn.style.display = 'none';
     runSelectionAlgorithm();
+  }
+
+  if (rulesReplayBtn) {
+    rulesReplayBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      speakRules();
+    });
+  }
+
+  if (setupReplayBtn) {
+    setupReplayBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      speakText(_lastAssignmentSpeech);
+    });
   }
 
   // 5. Route Flow Control
@@ -66,6 +114,11 @@ document.addEventListener('DOMContentLoaded', () => {
   if (gameData.usedLetters && gameData.usedLetters.length > 0) {
     showGeneratorAndRun();
   } else {
+    // Read Stage 1 instructions aloud shortly after page load
+    _rulesSpeakTimer = setTimeout(() => {
+      _rulesSpeakTimer = null;
+      speakRules();
+    }, 350);
     // Wait for them to read rules and click Proceed
     if (rulesContinueBtn) {
       rulesContinueBtn.addEventListener('click', showGeneratorAndRun);
@@ -82,7 +135,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  window.addEventListener('pagehide', stopShuffle);
+  window.addEventListener('pagehide', () => {
+    stopShuffle();
+    stopVoice();
+  });
 
   // Setup continue button routes to stage 1
   if (setupContinueBtn) {
@@ -196,5 +252,9 @@ document.addEventListener('DOMContentLoaded', () => {
       setupContinueBtn.style.display = 'block';
       setupContinueBtn.textContent = 'Continue';
     }
+
+    _lastAssignmentSpeech = `Your assignment is ${gameData.length}, ${gameData.letter}. Select one word starting with ${gameData.letter} and exactly ${gameData.length} letters long.`;
+    if (setupReplayBtn) setupReplayBtn.style.display = 'inline-flex';
+    speakText(_lastAssignmentSpeech);
   }
 });

@@ -13,12 +13,53 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  // 2. Display Username
+  // 2. Display Username & Warm Greeting
   const usernameEl = document.getElementById('home-username');
   if (usernameEl) usernameEl.textContent = gameData.username;
 
+  let _greetTimer = null;
+
+  function stopVoice() {
+    if (_greetTimer) {
+      clearTimeout(_greetTimer);
+      _greetTimer = null;
+    }
+    if (typeof VoiceManager !== 'undefined') {
+      try { VoiceManager.stop(); } catch (_) {}
+    }
+  }
+
+  function speakGreeting() {
+    if (_greetTimer) {
+      clearTimeout(_greetTimer);
+      _greetTimer = null;
+    }
+    if (typeof VoiceManager === 'undefined') return;
+    if (typeof AudioManager !== 'undefined') {
+      try { AudioManager.init(); } catch (_) {}
+    }
+    const safeName = String(gameData.username || 'Scholar').trim();
+    VoiceManager.speak(`Welcome, ${safeName}!`, {
+      force: true,
+      rate: 0.94,
+      pitch: 1.04
+    });
+  }
+
+  const greetBtn = document.getElementById('home-greet-btn');
+  if (greetBtn) {
+    greetBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      speakGreeting();
+    });
+  }
+
+  // Greet the user shortly after menu loads (matches the celebrations page feel)
+  _greetTimer = setTimeout(speakGreeting, 350);
+
   // 3. Navigation Helper
   function navigate(url) {
+    stopVoice();
     if (typeof window.navigateWithTransition === 'function') navigateWithTransition(url);
     else window.location.href = url;
   }
@@ -42,13 +83,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (playSoloBtn && soloOverlay) {
     playSoloBtn.addEventListener('click', () => {
+      stopVoice();
       soloOverlay.classList.add('active');
+      if (typeof VoiceManager !== 'undefined') {
+        if (typeof AudioManager !== 'undefined') {
+          try { AudioManager.init(); } catch (_) {}
+        }
+        VoiceManager.speak(
+          'Play Solo. Play Solo means play alone or with one or two people supporting you.',
+          { force: true, rate: 0.94, pitch: 1.03 }
+        );
+      }
     });
 
     // Close when clicking outside the popup
     soloOverlay.addEventListener('click', (e) => {
       if (e.target === soloOverlay) {
         soloOverlay.classList.remove('active');
+        stopVoice();
       }
     });
   }
