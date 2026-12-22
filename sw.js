@@ -1,7 +1,7 @@
 // =====================================================================
 // FILE: sw.js (Osmosis Service Worker - Offline & PWA Engine)
 // =====================================================================
-const CACHE_NAME = 'osmosis-core-v17';
+const CACHE_NAME = 'osmosis-core-v18';
 
 // Core Application Shell: essential files for full offline play
 const PRECACHE_ASSETS = [
@@ -47,8 +47,6 @@ const PRECACHE_ASSETS = [
   './08_stage6_definition_selection.js',
   './08b_stage6b_meaning_dropdown.html',
   './08b_stage6b_meaning_dropdown.js',
-  './09_stage7_meaning_fillin.html',
-  './09_stage7_meaning_fillin.js',
   './10_stage8_hall_of_fame_intro.html',
   './10_stage8_recall_test.html',
   './10_stage8_recall_test.js',

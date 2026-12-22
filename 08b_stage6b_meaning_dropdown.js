@@ -565,7 +565,7 @@ const Stage6bController = {
     if (domCache.skipBtn) domCache.skipBtn.disabled = true;
     if (domCache.submitBtn) {
       domCache.submitBtn.style.display = '';
-      domCache.submitBtn.textContent = (this.state.testIndex < this.state.testSequence.length - 1) ? "Next Definition →" : "Proceed to Stage 7 🏆 →";
+      domCache.submitBtn.textContent = (this.state.testIndex < this.state.testSequence.length - 1) ? "Next Definition →" : "Proceed to Hall of Fame 🏆 →";
     }
   },
 
@@ -790,8 +790,8 @@ const Stage6bController = {
     sharedState.save(this.state.gameData);
 
     sharedState.showStageScoreThen('stage6b', 'Stage 6b: Missing Word Analysis', this.state.stageScore, () => {
-      if (typeof window.navigateWithTransition === 'function') navigateWithTransition('09_stage7_meaning_fillin.html');
-      else window.location.href = '09_stage7_meaning_fillin.html';
+      if (typeof window.navigateWithTransition === 'function') navigateWithTransition('10_stage8_hall_of_fame_intro.html');
+      else window.location.href = '10_stage8_hall_of_fame_intro.html';
     });
   }
 };

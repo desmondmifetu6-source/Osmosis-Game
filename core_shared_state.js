@@ -256,7 +256,6 @@ const sharedState = {
     if (f.includes('06_stage4')) return 4;
     if (f.includes('07_stage5')) return 5;
     if (f.includes('08_stage6') || f.includes('08b_stage6b')) return 6;
-    if (f.includes('09_stage7')) return 7;
     if (f.includes('10_stage8') || f.includes('10b_stage8') || f.includes('results')) return 8;
     return 1;
   },
@@ -1733,8 +1732,7 @@ function injectUniversalNavBar() {
     '07_stage5_meaning_exposure.html': '06_stage4_self_recall.html',
     '08_stage6_definition_selection.html': '07_stage5_meaning_exposure.html',
     '08b_stage6b_meaning_dropdown.html': '08_stage6_definition_selection.html',
-    '09_stage7_meaning_fillin.html': '08b_stage6b_meaning_dropdown.html',
-    '10_stage8_hall_of_fame_intro.html': '09_stage7_meaning_fillin.html',
+    '10_stage8_hall_of_fame_intro.html': '08b_stage6b_meaning_dropdown.html',
     '10_stage8_recall_test.html': () => {
       const d = sharedState.load();
       return d.isStemHunt ? 'module_word_hunt.html' : '10_stage8_hall_of_fame_intro.html';
@@ -1803,9 +1801,8 @@ document.addEventListener('DOMContentLoaded', () => {
     '05_stage3_flash_recall.html': ['06_stage4_self_recall.html'],
     '06_stage4_self_recall.html': ['07_stage5_meaning_exposure.html'],
     '07_stage5_meaning_exposure.html': ['08_stage6_definition_selection.html', '08b_stage6b_meaning_dropdown.html'],
-    '08_stage6_definition_selection.html': ['09_stage7_meaning_fillin.html'],
-    '08b_stage6b_meaning_dropdown.html': ['09_stage7_meaning_fillin.html'],
-    '09_stage7_meaning_fillin.html': ['10_stage8_hall_of_fame_intro.html'],
+    '08_stage6_definition_selection.html': ['08b_stage6b_meaning_dropdown.html'],
+    '08b_stage6b_meaning_dropdown.html': ['10_stage8_hall_of_fame_intro.html'],
     '10_stage8_hall_of_fame_intro.html': ['10_stage8_recall_test.html'],
     '10_stage8_recall_test.html': ['10b_stage8_complete.html'],
     '10b_stage8_complete.html': ['11_results.html']
