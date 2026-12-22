@@ -114,57 +114,97 @@ const Stage5Controller = {
     }
     if (domCache.progressEl) domCache.progressEl.textContent = `${testIndex + 1}/${testSequence.length}`;
 
-    const otherWords = Object.keys(gameData.meanings || {}).filter(w => w !== currentWord);
-    let options;
-    if (typeof window.DistractorEngine !== 'undefined' && typeof window.DistractorEngine.getSemanticOptions === 'function') {
-      options = window.DistractorEngine.getSemanticOptions(
-        currentWord,
-        correctMeaning,
-        4,
-        { exclude: otherWords }
-      );
-    } else if (typeof window.DistractorEngine !== 'undefined') {
-      options = window.DistractorEngine.getOptionsWithAnswer(currentWord, 4, {
-        exclude: otherWords
-      });
-    } else {
-      const pool = this.shuffle(otherWords);
-
-      options = [currentWord];
-      for (let w of pool) {
-        if (options.length < 4 && !options.includes(w)) options.push(w);
-      }
-
-      if (options.length < 4 && typeof window.STEMDictionary !== 'undefined') {
-        let attempts = 0;
-        while (options.length < 4 && attempts < 50) {
-          const randomLetter = window.STEMDictionary.getRandomLetter();
-          const wordsFromLetter = window.STEMDictionary.getWordsByLetter(randomLetter);
-          if (wordsFromLetter && wordsFromLetter.length > 0) {
-            const randomWordObj = wordsFromLetter[Math.floor(Math.random() * wordsFromLetter.length)];
-            if (!options.includes(randomWordObj.word)) {
-              options.push(randomWordObj.word);
-            }
-          }
-          attempts++;
-        }
-      }
-
-      const fallbackWords = ["Anomaly", "Phenomenon", "Paradox", "Catalyst"];
-      let fallbackIndex = 0;
-      while (options.length < 4) {
-        if (!options.includes(fallbackWords[fallbackIndex])) {
-          options.push(fallbackWords[fallbackIndex]);
-        }
-        fallbackIndex = (fallbackIndex + 1) % fallbackWords.length;
-      }
-
-      options = this.shuffle(options);
+    // Include the player's other chosen words in the 4 possible answers first
+    const seenLower = new Set([String(currentWord).trim().toLowerCase()]);
+    const chosenPool = [];
+    const sessionCandidates = [
+      ...(Array.isArray(gameData.selectedWords) ? gameData.selectedWords : []),
+      ...Object.keys(gameData.meanings || {})
+    ];
+    for (const w of sessionCandidates) {
+      const clean = String(w || '').trim();
+      const lower = clean.toLowerCase();
+      if (!clean || seenLower.has(lower)) continue;
+      seenLower.add(lower);
+      chosenPool.push(clean);
     }
+
+    const matchCase = (word, template) => {
+      const raw = String(word || '').trim();
+      const tpl = String(template || '').trim();
+      if (!raw || !tpl) return raw;
+      if (tpl === tpl.toUpperCase() && tpl.length > 1) return raw.toUpperCase();
+      if (tpl[0] === tpl[0].toUpperCase() && tpl.slice(1) === tpl.slice(1).toLowerCase()) {
+        return raw.charAt(0).toUpperCase() + raw.slice(1);
+      }
+      return raw.toLowerCase();
+    };
+
+    const options = [currentWord];
+    const pickedLower = new Set([String(currentWord).trim().toLowerCase()]);
+
+    for (const w of this.shuffle(chosenPool)) {
+      if (options.length >= 4) break;
+      const formatted = matchCase(w, currentWord);
+      const lower = formatted.toLowerCase();
+      if (!pickedLower.has(lower)) {
+        options.push(formatted);
+        pickedLower.add(lower);
+      }
+    }
+
+    // Fill any remaining slots (when fewer than 4 words were chosen) with smart distractors
+    if (options.length < 4 && typeof window.DistractorEngine !== 'undefined') {
+      const excludeList = [...pickedLower];
+      const extraPool = (typeof window.DistractorEngine.getSemanticOptions === 'function')
+        ? window.DistractorEngine.getSemanticOptions(currentWord, correctMeaning, 4, { exclude: excludeList })
+        : window.DistractorEngine.getOptionsWithAnswer(currentWord, 4, { exclude: excludeList });
+
+      for (const candidate of extraPool) {
+        if (options.length >= 4) break;
+        const formatted = matchCase(candidate, currentWord);
+        const lower = formatted.toLowerCase();
+        if (!pickedLower.has(lower)) {
+          options.push(formatted);
+          pickedLower.add(lower);
+        }
+      }
+    }
+
+    if (options.length < 4 && typeof window.STEMDictionary !== 'undefined') {
+      let attempts = 0;
+      while (options.length < 4 && attempts < 50) {
+        const randomLetter = window.STEMDictionary.getRandomLetter();
+        const wordsFromLetter = window.STEMDictionary.getWordsByLetter(randomLetter);
+        if (wordsFromLetter && wordsFromLetter.length > 0) {
+          const randomWordObj = wordsFromLetter[Math.floor(Math.random() * wordsFromLetter.length)];
+          const formatted = matchCase(randomWordObj.word, currentWord);
+          const lower = formatted.toLowerCase();
+          if (formatted && !pickedLower.has(lower)) {
+            options.push(formatted);
+            pickedLower.add(lower);
+          }
+        }
+        attempts++;
+      }
+    }
+
+    const fallbackWords = ["Anomaly", "Phenomenon", "Paradox", "Catalyst"];
+    for (const fb of fallbackWords) {
+      if (options.length >= 4) break;
+      const formatted = matchCase(fb, currentWord);
+      const lower = formatted.toLowerCase();
+      if (!pickedLower.has(lower)) {
+        options.push(formatted);
+        pickedLower.add(lower);
+      }
+    }
+
+    const finalOptions = this.shuffle(options);
 
     if (domCache.optionsContainer) {
       domCache.optionsContainer.innerHTML = '';
-      options.forEach(opt => {
+      finalOptions.forEach(opt => {
         const btn = document.createElement('button');
         btn.className = 'option-btn';
         btn.textContent = opt;

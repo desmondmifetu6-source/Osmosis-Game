@@ -1132,6 +1132,10 @@ const VoiceManager = {
   _currentOptions: null,
   _lastCharIndex: 0,
   _isPaused: false,
+  _isPendingSpeak: false,
+  _speakId: 0,
+  _speakTimer: null,
+  _chunkTimer: null,
   _resumeWatchdog: null,
 
   init: function () {
@@ -1192,64 +1196,143 @@ const VoiceManager = {
       .trim();
   },
 
+  _splitIntoChunks: function (text, maxLen = 160) {
+    const trimmed = String(text || '').trim();
+    if (!trimmed) return [];
+    if (trimmed.length <= maxLen) return [trimmed];
+
+    const sentences = trimmed.match(/[^.!?;:]+[.!?;:]*\s*/g) || [trimmed];
+    const chunks = [];
+    let current = '';
+
+    const pushPiece = (piece) => {
+      const p = piece.trim();
+      if (!p) return;
+      if (p.length <= maxLen) {
+        if (current && (current.length + 1 + p.length) > maxLen) {
+          chunks.push(current);
+          current = p;
+        } else {
+          current = current ? `${current} ${p}` : p;
+        }
+        return;
+      }
+      // Split overly long sentence on commas, then spaces
+      const words = p.split(/\s+/);
+      for (const word of words) {
+        if (current && (current.length + 1 + word.length) > maxLen) {
+          chunks.push(current);
+          current = word;
+        } else {
+          current = current ? `${current} ${word}` : word;
+        }
+      }
+    };
+
+    for (const s of sentences) {
+      if (s.trim().length > maxLen && s.includes(',')) {
+        const clauses = s.match(/[^,]+,?\s*/g) || [s];
+        clauses.forEach(pushPiece);
+      } else {
+        pushPiece(s);
+      }
+    }
+    if (current) chunks.push(current);
+    return chunks.length > 0 ? chunks : [trimmed];
+  },
+
   speak: function (text, options = {}) {
-    if (!this.synth) return;
+    if (!this.synth) {
+      if (options.onerror) options.onerror(new Error('SpeechSynthesis unavailable'));
+      return;
+    }
     if (!this.isEnabled() && !options.force) return;
 
     this.init();
-    const wasSpeaking = !!(this.synth.speaking || this.synth.pending || this._isPaused);
-    // Stop any in-flight or paused speech, clearing Chrome queue locks
+    const wasSpeaking = !!(this.synth.speaking || this.synth.pending || this._isPaused || this._isPendingSpeak);
+    // Stop any in-flight or paused speech and invalidate prior callbacks/timers
     this.stop();
 
     const cleaned = options._isContinuation ? text : this.cleanTextForSpeech(text);
-    if (!cleaned) return;
+    if (!cleaned) {
+      if (options.onend) options.onend();
+      return;
+    }
 
     if (!options._isContinuation) {
       this._currentText = cleaned;
       this._currentOptions = options;
       this._lastCharIndex = 0;
     }
+
+    const speakId = this._speakId;
+    const chunks = this._splitIntoChunks(cleaned, 160);
+    let chunkIndex = 0;
+    let charOffset = 0;
+
     this._isPaused = false;
+    this._isPendingSpeak = true;
 
-    const utterance = new SpeechSynthesisUtterance(cleaned);
-    this._currentUtterance = utterance; // Keep reference to prevent GC in Chrome
+    const speakNextChunk = () => {
+      if (speakId !== this._speakId) return;
 
-    if (this.selectedVoice) utterance.voice = this.selectedVoice;
+      const chunkText = chunks[chunkIndex];
+      const chunkStartOffset = charOffset;
+      const isLastChunk = chunkIndex >= chunks.length - 1;
 
-    // Clear, comfortable educational pacing
-    utterance.rate = options.rate || 0.92;
-    utterance.pitch = options.pitch || 1.0;
-    utterance.volume = options.volume || 1.0;
+      const utterance = new SpeechSynthesisUtterance(chunkText);
+      this._currentUtterance = utterance; // Keep reference to prevent GC in Chrome
 
-    utterance.onboundary = (e) => {
-      if (typeof e.charIndex === 'number' && e.charIndex > 0) {
-        if (options._isContinuation) {
-          this._lastCharIndex += e.charIndex;
-        } else {
-          this._lastCharIndex = e.charIndex;
+      if (this.selectedVoice) utterance.voice = this.selectedVoice;
+
+      // Clear, comfortable educational pacing
+      utterance.rate = options.rate || 0.92;
+      utterance.pitch = options.pitch || 1.0;
+      utterance.volume = options.volume || 1.0;
+
+      utterance.onboundary = (e) => {
+        if (speakId !== this._speakId) return;
+        if (typeof e.charIndex === 'number' && e.charIndex > 0) {
+          const absoluteIdx = chunkStartOffset + e.charIndex;
+          this._lastCharIndex = options._isContinuation
+            ? (this._lastCharIndex + e.charIndex)
+            : absoluteIdx;
         }
-      }
-    };
+      };
 
-    utterance.onend = (e) => {
-      this._isPaused = false;
-      this._currentUtterance = null;
-      if (typeof MusicManager !== 'undefined') MusicManager.duck(false);
-      if (options.onend) options.onend(e);
-    };
+      utterance.onend = (e) => {
+        if (speakId !== this._speakId) return;
 
-    utterance.onerror = (e) => {
-      // Normal cancellation / interruption should not trigger error handlers
-      if (e && (e.error === 'canceled' || e.error === 'interrupted')) {
-        return;
-      }
-      this._isPaused = false;
-      this._currentUtterance = null;
-      if (typeof MusicManager !== 'undefined') MusicManager.duck(false);
-      if (options.onerror) options.onerror(e);
-    };
+        charOffset += chunkText.length + 1;
+        if (!isLastChunk) {
+          chunkIndex++;
+          this._chunkTimer = setTimeout(() => {
+            this._chunkTimer = null;
+            speakNextChunk();
+          }, 25);
+          return;
+        }
 
-    const doSpeak = () => {
+        this._isPaused = false;
+        this._isPendingSpeak = false;
+        this._currentUtterance = null;
+        if (typeof MusicManager !== 'undefined') MusicManager.duck(false);
+        if (options.onend) options.onend(e);
+      };
+
+      utterance.onerror = (e) => {
+        if (speakId !== this._speakId) return;
+        // Normal cancellation / interruption should not trigger error handlers
+        if (e && (e.error === 'canceled' || e.error === 'interrupted')) {
+          return;
+        }
+        this._isPaused = false;
+        this._isPendingSpeak = false;
+        this._currentUtterance = null;
+        if (typeof MusicManager !== 'undefined') MusicManager.duck(false);
+        if (options.onerror) options.onerror(e);
+      };
+
       try {
         if (this.synth.paused) {
           this.synth.resume();
@@ -1257,23 +1340,39 @@ const VoiceManager = {
         if (typeof MusicManager !== 'undefined') MusicManager.duck(true);
         this.synth.speak(utterance);
       } catch (err) {
+        if (speakId !== this._speakId) return;
+        this._isPendingSpeak = false;
+        this._currentUtterance = null;
         if (typeof MusicManager !== 'undefined') MusicManager.duck(false);
         console.warn('VoiceManager speak error:', err);
         if (options.onerror) options.onerror(err);
       }
     };
 
-    // If previous speech was cancelled, give Chrome/Safari audio thread 35ms to clear queue
+    // If previous speech was cancelled, give Chrome/Safari audio thread 65ms to clear queue cleanly
     if (wasSpeaking) {
-      setTimeout(doSpeak, 35);
+      this._speakTimer = setTimeout(() => {
+        this._speakTimer = null;
+        speakNextChunk();
+      }, 65);
     } else {
-      doSpeak();
+      speakNextChunk();
     }
   },
 
   stop: function () {
+    this._speakId++;
     this._isPaused = false;
+    this._isPendingSpeak = false;
     this._currentUtterance = null;
+    if (this._speakTimer) {
+      clearTimeout(this._speakTimer);
+      this._speakTimer = null;
+    }
+    if (this._chunkTimer) {
+      clearTimeout(this._chunkTimer);
+      this._chunkTimer = null;
+    }
     if (typeof MusicManager !== 'undefined') MusicManager.duck(false);
     if (this._resumeWatchdog) {
       clearTimeout(this._resumeWatchdog);
@@ -1281,11 +1380,13 @@ const VoiceManager = {
     }
     if (this.synth) {
       try {
-        // Critical: unpause first before cancelling so Chrome resets its paused lock
+        // Only cancel when actually speaking/pending/paused so idle Chromium never swallows the next speak()
         if (this.synth.paused) {
           this.synth.resume();
         }
-        this.synth.cancel();
+        if (this.synth.speaking || this.synth.pending || this.synth.paused) {
+          this.synth.cancel();
+        }
       } catch (err) { }
     }
   },
@@ -1315,7 +1416,7 @@ const VoiceManager = {
       if (!this.synth.speaking || this.synth.paused) {
         try {
           if (this.synth.paused) this.synth.resume();
-          this.synth.cancel();
+          if (this.synth.speaking || this.synth.pending) this.synth.cancel();
         } catch (e) { }
 
         // Seamlessly continue from the paused word/character
@@ -1347,7 +1448,7 @@ const VoiceManager = {
   },
 
   isSpeaking: function () {
-    return !!(this.synth && this.synth.speaking) || this._isPaused;
+    return this._isPendingSpeak || !!(this.synth && (this.synth.speaking || this.synth.pending)) || this._isPaused;
   }
 };
 

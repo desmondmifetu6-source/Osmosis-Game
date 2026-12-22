@@ -9,7 +9,17 @@ const Stage6bController = {
     testSequence: [],
     testIndex: 0,
     stageScore: 0,
-    activeDropdown: null
+    activeDropdown: null,
+    // Pause-at-blank voice state
+    segments: [],
+    blanks: [],
+    solvedBlanks: new Set(),
+    activeBlankPos: 0,
+    hadMistake: false,
+    masteryRecorded: false,
+    cardCompleted: false,
+    speechToken: 0,
+    _advanceTimer: null
   },
 
   init() {
@@ -41,7 +51,9 @@ const Stage6bController = {
       testMeaningContainer: document.getElementById('test-meaning-container'),
       submitBtn: document.getElementById('submit-btn'),
       skipBtn: document.getElementById('skip-btn'),
-      testFeedback: document.getElementById('test-feedback')
+      testFeedback: document.getElementById('test-feedback'),
+      replayBtn: document.getElementById('s6b-replay-btn'),
+      voiceToggleBtn: document.getElementById('s6b-voice-toggle-btn')
     };
   },
 
@@ -67,6 +79,29 @@ const Stage6bController = {
     if (domCache.skipBtn) {
       domCache.skipBtn.addEventListener('click', () => this.skipWord());
     }
+
+    if (domCache.replayBtn) {
+      domCache.replayBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.speakCurrentSegment({ force: true });
+      });
+    }
+
+    if (domCache.voiceToggleBtn) {
+      domCache.voiceToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (typeof VoiceManager === 'undefined') return;
+        const enabled = VoiceManager.toggle();
+        this.updateVoiceToggleUI();
+        if (!enabled) {
+          this.cancelSpeech();
+        } else if (!this.state.cardCompleted) {
+          this.speakCurrentSegment();
+        }
+      });
+    }
+
+    this.updateVoiceToggleUI();
 
     // Close open dropdowns when clicking outside
     document.addEventListener('click', (e) => {
@@ -130,18 +165,79 @@ const Stage6bController = {
   },
 
   selectOption(container, optionText) {
+    if (this.state.cardCompleted) return;
     const btn = container.querySelector('.custom-dropdown-btn');
+    if (!btn || btn.classList.contains('correct') || btn.disabled) return;
+
     const textSpan = btn.querySelector('.dropdown-text');
     textSpan.textContent = optionText;
     btn.classList.add('filled');
     container.dataset.selected = optionText;
     this.closeActiveDropdown();
 
-    // Check if all blanks are filled; if so, validate immediately without forcing a submit button click
-    const dropdowns = document.querySelectorAll('.custom-dropdown-container');
-    const allFilled = Array.from(dropdowns).every(dd => (dd.dataset.selected || '').trim() !== '');
-    if (allFilled) {
-      setTimeout(() => this.processValidation(), 150);
+    const correctAns = (container.dataset.ans || '').trim().toLowerCase();
+    const chosen = String(optionText || '').trim().toLowerCase();
+    const blankPos = parseInt(container.dataset.blankPos, 10);
+
+    if (chosen !== correctAns) {
+      // Wrong choice: pronounce it, mark wrong, do NOT read past this blank
+      btn.classList.remove('correct', 'wrong');
+      // Force reflow so the shake animation replays cleanly on repeat wrong guesses
+      void btn.offsetWidth;
+      btn.classList.add('wrong');
+      this.state.hadMistake = true;
+      this.triggerFeedback('Incorrect choice. Try another word for this blank.', 'error');
+      this.speakWrongChoice(optionText);
+      return;
+    }
+
+    // Correct choice: lock this blank and continue reading
+    btn.classList.remove('wrong', 'waiting-voice');
+    btn.classList.add('correct');
+    this.state.solvedBlanks.add(blankPos);
+
+    const totalBlanks = this.state.blanks.length;
+    if (this.state.solvedBlanks.size >= totalBlanks) {
+      this.state.cardCompleted = true;
+      const currentWord = this.state.testSequence[this.state.testIndex];
+      if (!this.state.masteryRecorded && typeof sharedState.recordWordMastery === 'function' && currentWord) {
+        this.state.masteryRecorded = true;
+        sharedState.recordWordMastery(currentWord, !this.state.hadMistake);
+      }
+
+      const tailText = this.collectBridgeText(blankPos, totalBlanks);
+      this.triggerFeedback('Correct!', 'success');
+      const pts = 10;
+      this.state.stageScore += pts;
+      this.updateScoreboard(pts);
+
+      const { domCache } = this.state;
+      if (domCache.skipBtn) domCache.skipBtn.disabled = true;
+      if (domCache.submitBtn) domCache.submitBtn.style.display = 'none';
+
+      this.speakChoiceAndContinue(optionText, tailText, () => this.nextWord());
+      return;
+    }
+
+    // More blanks remain
+    if (blankPos === this.state.activeBlankPos) {
+      let nextPos = -1;
+      for (let i = 0; i < totalBlanks; i++) {
+        if (!this.state.solvedBlanks.has(i)) {
+          nextPos = i;
+          break;
+        }
+      }
+      const bridgeText = nextPos >= 0 ? this.collectBridgeText(blankPos, nextPos) : '';
+      this.state.activeBlankPos = nextPos >= 0 ? nextPos : totalBlanks;
+      this.triggerFeedback('Good! Continue to the next blank.', 'success');
+      this.speakChoiceAndContinue(optionText, bridgeText, () => {
+        this.highlightActiveBlank();
+      });
+    } else {
+      // Answered a later blank out of order: pronounce it and keep waiting at the earlier blank
+      this.triggerFeedback('Good! Now complete the earlier blank.', 'success');
+      this.speakWrongChoice(optionText);
     }
   },
 
@@ -288,12 +384,27 @@ const Stage6bController = {
       return validTricks.slice(0, 3);
     }
 
-    // Build HTML
+    // Build HTML and ordered speech segments around each blank
+    this.cancelSpeech();
+    this.state.segments = [];
+    this.state.blanks = [];
+    this.state.solvedBlanks = new Set();
+    this.state.activeBlankPos = 0;
+    this.state.hadMistake = false;
+    this.state.masteryRecorded = false;
+    this.state.cardCompleted = false;
+
     if (domCache.testMeaningContainer) domCache.testMeaningContainer.innerHTML = '';
 
+    let currentSegment = '';
     tokens.forEach((t, i) => {
       if (validIndices.includes(i)) {
+        const blankPos = this.state.blanks.length;
+        this.state.segments.push(currentSegment);
+        currentSegment = '';
+
         const correctAns = t.toLowerCase();
+        this.state.blanks.push({ tokenIndex: i, answer: t, lowerAnswer: correctAns });
 
         // Generate deceptive trick options matching exact length and part-of-speech
         let allOptions;
@@ -311,6 +422,7 @@ const Stage6bController = {
         container.className = 'custom-dropdown-container';
         container.dataset.ans = correctAns;
         container.dataset.selected = "";
+        container.dataset.blankPos = String(blankPos);
         
         const btn = document.createElement('div');
         btn.className = 'custom-dropdown-btn';
@@ -340,10 +452,12 @@ const Stage6bController = {
         
         domCache.testMeaningContainer.appendChild(container);
       } else {
+        currentSegment += t;
         const textNode = document.createTextNode(t);
         domCache.testMeaningContainer.appendChild(textNode);
       }
     });
+    this.state.segments.push(currentSegment);
 
     if (domCache.submitBtn) {
       domCache.submitBtn.textContent = "Submit Findings";
@@ -356,6 +470,9 @@ const Stage6bController = {
       domCache.testFeedback.textContent = '';
       domCache.testFeedback.className = 'feedback';
     }
+
+    // Read the opening segment and pause at the first blank
+    this.speakCurrentSegment();
   },
 
   processValidation() {
@@ -421,13 +538,23 @@ const Stage6bController = {
   },
 
   skipWord() {
+    this.cancelSpeech();
     this.closeActiveDropdown();
+    this.state.cardCompleted = true;
+
+    const currentWord = this.state.testSequence[this.state.testIndex];
+    if (!this.state.masteryRecorded && typeof sharedState.recordWordMastery === 'function' && currentWord) {
+      this.state.masteryRecorded = true;
+      sharedState.recordWordMastery(currentWord, false);
+    }
+
     const dropdowns = document.querySelectorAll('.custom-dropdown-container');
     dropdowns.forEach(dd => {
       const correctVal = dd.dataset.ans;
       const btn = dd.querySelector('.custom-dropdown-btn');
       const textSpan = btn.querySelector('.dropdown-text');
       textSpan.textContent = correctVal;
+      btn.classList.remove('waiting-voice');
       btn.classList.add('wrong', 'filled');
       btn.style.pointerEvents = 'none'; // Disable clicks
     });
@@ -443,12 +570,200 @@ const Stage6bController = {
   },
 
   nextWord() {
+    this.cancelSpeech();
     this.state.testIndex++;
     if (this.state.testIndex < this.state.testSequence.length) {
       this.renderTestCurrent();
     } else {
       this.finishGame();
     }
+  },
+
+  // ── Voice Pause-at-Blank Engine ──────────────────────────────────
+
+  updateVoiceToggleUI() {
+    const btn = this.state.domCache.voiceToggleBtn;
+    if (!btn) return;
+    const enabled = typeof VoiceManager !== 'undefined' && VoiceManager.isEnabled();
+    btn.textContent = enabled ? '🗣️ Voice: On' : '🔇 Muted';
+    btn.classList.toggle('muted', !enabled);
+  },
+
+  clearActiveHighlight() {
+    document.querySelectorAll('.custom-dropdown-btn.waiting-voice').forEach(btn => {
+      btn.classList.remove('waiting-voice');
+    });
+  },
+
+  highlightActiveBlank() {
+    this.clearActiveHighlight();
+    if (this.state.cardCompleted) return;
+    const pos = this.state.activeBlankPos;
+    const container = document.querySelector(`.custom-dropdown-container[data-blank-pos="${pos}"]`);
+    const btn = container?.querySelector('.custom-dropdown-btn');
+    if (btn && !btn.classList.contains('correct')) {
+      btn.classList.add('waiting-voice');
+    }
+  },
+
+  collectBridgeText(fromBlankPos, toBlankPosExcl) {
+    const parts = [];
+    for (let i = fromBlankPos; i < toBlankPosExcl; i++) {
+      const seg = this.state.segments[i + 1];
+      if (seg) parts.push(seg);
+      if (i + 1 < toBlankPosExcl && this.state.blanks[i + 1]) {
+        parts.push(this.state.blanks[i + 1].answer);
+      }
+    }
+    return parts.join(' ').replace(/\s+/g, ' ').trim();
+  },
+
+  cancelSpeech() {
+    this.state.speechToken++;
+    if (this.state._advanceTimer) {
+      clearTimeout(this.state._advanceTimer);
+      this.state._advanceTimer = null;
+    }
+    this.clearActiveHighlight();
+    if (typeof VoiceManager !== 'undefined') {
+      try { VoiceManager.stop(); } catch (_) {}
+    }
+  },
+
+  speakCurrentSegment(opts = {}) {
+    this.cancelSpeech();
+    const { segments, blanks, activeBlankPos, cardCompleted } = this.state;
+    const hasSpoken = (str) => /[a-zA-Z0-9]/.test(String(str || ''));
+
+    // If all blanks are solved (e.g. Replay pressed right after completing), read the full definition
+    let textToSpeak = '';
+    if (cardCompleted || blanks.length === 0) {
+      const fullParts = [];
+      for (let i = 0; i < segments.length; i++) {
+        if (segments[i]) fullParts.push(segments[i]);
+        if (blanks[i]) fullParts.push(blanks[i].answer);
+      }
+      textToSpeak = fullParts.join(' ').replace(/\s+/g, ' ').trim();
+    } else {
+      textToSpeak = (segments[activeBlankPos] || '').trim();
+    }
+
+    if (typeof VoiceManager === 'undefined') {
+      this.highlightActiveBlank();
+      return;
+    }
+    if (!VoiceManager.isEnabled() && !opts.force) {
+      return;
+    }
+
+    if (!hasSpoken(textToSpeak)) {
+      this.highlightActiveBlank();
+      return;
+    }
+
+    const token = this.state.speechToken;
+    VoiceManager.speak(textToSpeak, {
+      force: Boolean(opts.force),
+      rate: 0.92,
+      onend: () => {
+        if (token !== this.state.speechToken) return;
+        this.highlightActiveBlank();
+      },
+      onerror: () => {
+        if (token !== this.state.speechToken) return;
+        this.highlightActiveBlank();
+      }
+    });
+  },
+
+  speakWrongChoice(word) {
+    if (typeof VoiceManager === 'undefined' || !VoiceManager.isEnabled()) {
+      this.highlightActiveBlank();
+      return;
+    }
+    this.cancelSpeech();
+    const token = this.state.speechToken;
+    VoiceManager.speak(word, {
+      rate: 0.92,
+      onend: () => {
+        if (token !== this.state.speechToken) return;
+        this.highlightActiveBlank();
+      },
+      onerror: () => {
+        if (token !== this.state.speechToken) return;
+        this.highlightActiveBlank();
+      }
+    });
+  },
+
+  speakChoiceAndContinue(word, followText, onComplete) {
+    this.cancelSpeech();
+    const token = this.state.speechToken;
+    const isCardFinish = this.state.cardCompleted;
+    const startedAt = Date.now();
+    const cleanFollow = String(followText || '').trim();
+    const hasFollow = /[a-zA-Z0-9]/.test(cleanFollow);
+    const estimatedMs = Math.max(4000, ((word || '').length + cleanFollow.length) * 165 + 2500);
+    const hardCeilingMs = Math.min(45000, estimatedMs + 15000);
+
+    const scheduleDone = (delayMs) => {
+      if (this.state._advanceTimer) clearTimeout(this.state._advanceTimer);
+      this.state._advanceTimer = setTimeout(() => {
+        if (token !== this.state.speechToken) return;
+        if (onComplete) onComplete();
+      }, delayMs);
+    };
+
+    if (typeof VoiceManager === 'undefined' || !VoiceManager.isEnabled()) {
+      scheduleDone(isCardFinish ? 850 : 250);
+      return;
+    }
+
+    // Safety fallback: never cut off active speech; only continue once speaking finishes or hard ceiling hits
+    const scheduleSafetyFallback = (delayMs) => {
+      if (this.state._advanceTimer) clearTimeout(this.state._advanceTimer);
+      this.state._advanceTimer = setTimeout(() => {
+        if (token !== this.state.speechToken) return;
+        const elapsed = Date.now() - startedAt;
+        if (VoiceManager.isSpeaking() && elapsed < hardCeilingMs) {
+          scheduleSafetyFallback(1000);
+          return;
+        }
+        if (onComplete) onComplete();
+      }, delayMs);
+    };
+    scheduleSafetyFallback(estimatedMs);
+
+    const readFollowThenFinish = () => {
+      if (token !== this.state.speechToken) return;
+      if (!hasFollow) {
+        scheduleDone(isCardFinish ? 550 : 120);
+        return;
+      }
+      // Brief natural pause between the chosen word and the following segment
+      if (this.state._advanceTimer) clearTimeout(this.state._advanceTimer);
+      this.state._advanceTimer = setTimeout(() => {
+        if (token !== this.state.speechToken) return;
+        scheduleSafetyFallback(Math.max(3500, cleanFollow.length * 165 + 2000));
+        VoiceManager.speak(cleanFollow, {
+          rate: 0.94,
+          onend: () => {
+            if (token !== this.state.speechToken) return;
+            scheduleDone(isCardFinish ? 550 : 80);
+          },
+          onerror: () => {
+            if (token !== this.state.speechToken) return;
+            scheduleDone(isCardFinish ? 550 : 80);
+          }
+        });
+      }, 120);
+    };
+
+    VoiceManager.speak(word, {
+      rate: 0.92,
+      onend: readFollowThenFinish,
+      onerror: readFollowThenFinish
+    });
   },
 
   updateScoreboard(amount) {
@@ -471,6 +786,7 @@ const Stage6bController = {
   },
 
   finishGame() {
+    this.cancelSpeech();
     sharedState.save(this.state.gameData);
 
     sharedState.showStageScoreThen('stage6b', 'Stage 6b: Missing Word Analysis', this.state.stageScore, () => {

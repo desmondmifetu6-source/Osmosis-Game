@@ -575,6 +575,11 @@ const Stage7Controller = {
   speakChoiceAndContinue(word, suffix) {
     this.cancelSpeech();
     const token = this.state.speechToken;
+    const startedAt = Date.now();
+    const cleanSuffix = String(suffix || '').trim();
+    const hasSpokenSuffix = /[a-zA-Z0-9]/.test(cleanSuffix);
+    const estimatedMs = Math.max(4000, ((word || '').length + cleanSuffix.length) * 165 + 2500);
+    const hardCeilingMs = Math.min(45000, estimatedMs + 15000);
 
     const scheduleAdvance = (delayMs) => {
       if (this.state._advanceTimer) clearTimeout(this.state._advanceTimer);
@@ -589,27 +594,44 @@ const Stage7Controller = {
       return;
     }
 
-    // Safety fallback in case a browser silently swallows SpeechSynthesis onend
-    const maxWait = Math.min(10000, Math.max(2500, ((word || '').length + (suffix || '').length) * 140));
-    scheduleAdvance(maxWait);
+    // Safety fallback: never cut off active speech; only advance once speaking finishes or hard ceiling hits
+    const scheduleSafetyFallback = (delayMs) => {
+      if (this.state._advanceTimer) clearTimeout(this.state._advanceTimer);
+      this.state._advanceTimer = setTimeout(() => {
+        if (token !== this.state.speechToken) return;
+        const elapsed = Date.now() - startedAt;
+        if (VoiceManager.isSpeaking() && elapsed < hardCeilingMs) {
+          scheduleSafetyFallback(1000);
+          return;
+        }
+        this.advance();
+      }, delayMs);
+    };
+    scheduleSafetyFallback(estimatedMs);
 
     const readSuffixThenAdvance = () => {
       if (token !== this.state.speechToken) return;
-      if (!suffix) {
-        scheduleAdvance(500);
+      if (!hasSpokenSuffix) {
+        scheduleAdvance(550);
         return;
       }
-      VoiceManager.speak(suffix, {
-        rate: 0.94,
-        onend: () => {
-          if (token !== this.state.speechToken) return;
-          scheduleAdvance(500);
-        },
-        onerror: () => {
-          if (token !== this.state.speechToken) return;
-          scheduleAdvance(500);
-        }
-      });
+      // Brief natural pause between the chosen word and the rest of the definition
+      if (this.state._advanceTimer) clearTimeout(this.state._advanceTimer);
+      this.state._advanceTimer = setTimeout(() => {
+        if (token !== this.state.speechToken) return;
+        scheduleSafetyFallback(Math.max(3500, cleanSuffix.length * 165 + 2000));
+        VoiceManager.speak(cleanSuffix, {
+          rate: 0.94,
+          onend: () => {
+            if (token !== this.state.speechToken) return;
+            scheduleAdvance(550);
+          },
+          onerror: () => {
+            if (token !== this.state.speechToken) return;
+            scheduleAdvance(550);
+          }
+        });
+      }, 120);
     };
 
     VoiceManager.speak(word, {

@@ -224,6 +224,50 @@
       border-color: #818cf8;
     }
 
+    .custom-dropdown-btn.waiting-voice {
+      border-color: #4f46e5;
+    }
+
+    /* ── Voice Control Bar ───────────────────────────────────── */
+    .s6b-voice-bar {
+      width: 100%;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .s6b-voice-btn {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1.5px solid #cbd5e1;
+      color: #334155;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 0.4rem 0.95rem;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+      touch-action: manipulation;
+    }
+
+    .s6b-voice-btn:hover {
+      background: #e0e7ff;
+      border-color: #818cf8;
+      color: #312e81;
+      transform: translateY(-1px);
+    }
+
+    .s6b-voice-btn.muted {
+      background: #f1f5f9;
+      color: #64748b;
+      border-color: #cbd5e1;
+    }
+
     .custom-dropdown-btn.correct {
       background: #dcfce7 !important;
       border-color: #16a34a !important;
@@ -507,6 +551,12 @@
 
       <div style="text-align: center;">
         <h1 id="test-word" class="highlight-word">WORD</h1>
+      </div>
+
+      <!-- Voice Read-Aloud Controls -->
+      <div class="s6b-voice-bar">
+        <button type="button" id="s6b-replay-btn" class="s6b-voice-btn" title="Replay definition up to the blank">🔊 Replay</button>
+        <button type="button" id="s6b-voice-toggle-btn" class="s6b-voice-btn" title="Toggle read-aloud voice">🗣️ Voice: On</button>
       </div>
 
       <!-- Content Area where the sentence with dropdowns appears -->
