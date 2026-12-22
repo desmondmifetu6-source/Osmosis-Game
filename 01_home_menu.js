@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
       try { AudioManager.init(); } catch (_) {}
     }
     const safeName = String(gameData.username || 'Scholar').trim();
-    VoiceManager.speak(`Welcome, ${safeName}!`, {
+    VoiceManager.speak(`Welcome, ${safeName}! Click your preference.`, {
       force: true,
       rate: 0.94,
       pitch: 1.04
