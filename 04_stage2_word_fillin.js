@@ -179,7 +179,7 @@ const Stage2Controller = {
             <button type="button" class="rev-voice-btn rev-def-btn" title="Read meaning aloud">📖 Meaning</button>
           </div>
         </div>
-        <p class="revision-def-text">${formattedDef}</p>
+        <p class="revision-def-text">${sharedState.escapeHTML(meaning)}</p>
       `;
       if (domCache.revList) domCache.revList.appendChild(item);
 
@@ -215,6 +215,7 @@ const Stage2Controller = {
 
       const pEl = item.querySelector('.revision-def-text');
       if (pEl && typeof window.renderScienceText === 'function') {
+        pEl.setAttribute('data-raw-content', meaning);
         window.renderScienceText(pEl);
       }
     });

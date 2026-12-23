@@ -251,11 +251,21 @@ const Stage6bController = {
     if (domCache.testProgress) domCache.testProgress.textContent = `${testIndex + 1}/${testSequence.length}`;
 
     let rawMeaning = gameData.meanings[currentWord] || "";
-    let plainMeaning = String(rawMeaning).replace(/<\/?[^>]+(>|$)/g, "");
-
+    // Protect LaTeX math blocks ($$...$$ and $...$) as atomic non-blankable tokens
+    const s6bMathMap = new Map();
+    let s6bProtected = String(rawMeaning).replace(/<\/?[^>]+(>|$)/g, "");
+    s6bProtected = s6bProtected.replace(/\$\$[\s\S]+?\$\$|\$[^\$\n]+?\$/g, (m) => {
+      if (m.startsWith("$") && !m.startsWith("$$")) {
+        const inner = m.slice(1, -1).trim();
+        if (/^\d[\d.,]*\s+(?:million|billion|trillion|thousand|USD|dollars?)/i.test(inner)) return m;
+      }
+      const key = `__MATHTOK_${s6bMathMap.size}__`;
+      s6bMathMap.set(key, m);
+      return key;
+    });
+    let plainMeaning = s6bProtected;
     let stopWords = ["that", "with", "this", "have", "they", "their", "them", "what", "which", "when", "where", "who", "whom", "whose", "why", "how", "some", "such", "than", "very", "will", "just", "should", "also", "into", "only", "about", "many", "then", "would", "like", "these", "because", "could", "been", "much", "even", "from", "were", "there", "used", "part", "made"];
-
-    let tokens = plainMeaning.split(/(\b[\w'-]+\b)/);
+    let tokens = plainMeaning.split(/(__MATHTOK_\d+__|\b[\w'-]+\b)/);
     let validIndices = [];
     
     tokens.forEach((t, i) => {
@@ -451,10 +461,36 @@ const Stage6bController = {
         container.appendChild(menu);
         
         domCache.testMeaningContainer.appendChild(container);
+      } else if (s6bMathMap.has(t)) {
+        const rawMath = s6bMathMap.get(t);
+        currentSegment += " ";
+        const mathWrap = document.createElement(rawMath.startsWith("$$") ? "div" : "span");
+        mathWrap.className = rawMath.startsWith("$$") ? "stem-formula-card" : "stem-inline-math";
+        if (window.katex && typeof window.katex.renderToString === "function") {
+          const isDisplay = rawMath.startsWith("$$");
+          const tex = isDisplay ? rawMath.slice(2, -2) : rawMath.slice(1, -1);
+          try {
+            mathWrap.innerHTML = window.katex.renderToString(tex, { displayMode: isDisplay, throwOnError: false });
+          } catch (err) {
+            mathWrap.textContent = rawMath;
+          }
+        } else if (typeof window.renderScienceText === "function") {
+          mathWrap.setAttribute("data-raw-content", rawMath);
+          window.renderScienceText(mathWrap);
+        } else {
+          mathWrap.textContent = rawMath;
+        }
+        domCache.testMeaningContainer.appendChild(mathWrap);
       } else {
         currentSegment += t;
-        const textNode = document.createTextNode(t);
-        domCache.testMeaningContainer.appendChild(textNode);
+        if (typeof window.formatScienceText === "function") {
+          const span = document.createElement("span");
+          span.innerHTML = window.formatScienceText(t);
+          domCache.testMeaningContainer.appendChild(span);
+        } else {
+          const textNode = document.createTextNode(t);
+          domCache.testMeaningContainer.appendChild(textNode);
+        }
       }
     });
     this.state.segments.push(currentSegment);

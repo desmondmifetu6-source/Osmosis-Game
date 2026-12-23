@@ -202,8 +202,17 @@ const ResultsController = {
         item.className = 'insights-word-item';
         item.innerHTML = `
           <div class="insights-word-title">${sharedState.escapeHTML(word)}</div>
-          <p class="insights-word-def">${sharedState.escapeHTML(def)}</p>
+          <p class="insights-word-def"></p>
         `;
+        const defEl = item.querySelector(".insights-word-def");
+        if (defEl) {
+          if (typeof window.renderScienceText === "function") {
+            defEl.setAttribute("data-raw-content", def);
+            window.renderScienceText(defEl);
+          } else {
+            defEl.textContent = def;
+          }
+        }
         container.appendChild(item);
       });
     }
@@ -515,8 +524,17 @@ const ResultsController = {
             </button>
           </div>
         </div>
-        <p>${sharedState.escapeHTML(meaning)}</p>
+        <p class="result-word-meaning"></p>
       `;
+      const meaningEl = item.querySelector(".result-word-meaning");
+      if (meaningEl) {
+        if (typeof window.renderScienceText === "function") {
+          meaningEl.setAttribute("data-raw-content", meaning);
+          window.renderScienceText(meaningEl);
+        } else {
+          meaningEl.textContent = meaning;
+        }
+      }
 
       // Pronounce word only
       const pronounceBtn = item.querySelector(`#pronounce-btn-${idx}`);

@@ -452,13 +452,15 @@ const Stage7Controller = {
     if (domCache.inputWrapEl) domCache.inputWrapEl.style.display = 'none';
     if (domCache.memoryBoxEl) {
       domCache.memoryBoxEl.style.display = 'flex';
-      const formattedMeaning = (typeof window.formatScienceText === 'function')
-        ? window.formatScienceText(meaning)
-        : this.escapeHTML(meaning);
-      domCache.memoryBoxEl.innerHTML = `<div class="nd-word">${this.escapeHTML(word)}</div><div class="nd-meaning">${formattedMeaning}</div>`;
+      domCache.memoryBoxEl.innerHTML = `<div class="nd-word">${this.escapeHTML(word)}</div><div class="nd-meaning"></div>`;
       const mEl = domCache.memoryBoxEl.querySelector('.nd-meaning');
-      if (mEl && typeof window.renderScienceText === 'function') {
-        window.renderScienceText(mEl);
+      if (mEl) {
+        if (typeof window.renderScienceText === 'function') {
+          mEl.setAttribute('data-raw-content', meaning || '');
+          window.renderScienceText(mEl);
+        } else {
+          mEl.textContent = meaning || '';
+        }
       }
     }
 

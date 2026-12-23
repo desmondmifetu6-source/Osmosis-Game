@@ -66,7 +66,7 @@ function startRevisionPhase() {
           <button type="button" class="rev-voice-btn rev-def-btn" title="Read meaning aloud">📖 Meaning</button>
         </div>
       </div>
-      <p class="revision-def-text">${formattedDef}</p>
+      <p class="revision-def-text"></p>
     `;
     listEl.appendChild(item); // Tape the box to the piece of paper
 
@@ -110,8 +110,13 @@ function startRevisionPhase() {
     }
 
     const pEl = item.querySelector('.revision-def-text');
-    if (pEl && typeof window.renderScienceText === 'function') {
-      window.renderScienceText(pEl);
+    if (pEl) {
+      if (typeof window.renderScienceText === 'function') {
+        pEl.setAttribute('data-raw-content', defText);
+        window.renderScienceText(pEl);
+      } else {
+        pEl.textContent = defText;
+      }
     }
   });
 

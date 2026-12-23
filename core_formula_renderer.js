@@ -107,63 +107,115 @@
     }
   }
 
-  // Common Chemical Formulas Lookup
+  // Common Chemical Formulas & Ions Lookup
   const COMMON_CHEMICALS = [
     'H2O', 'CO2', 'CO', 'CH4', 'NH3', 'O2', 'N2', 'H2', 'Cl2', 'NaCl',
     'CaCO3', 'H2SO4', 'HCl', 'HNO3', 'NaOH', 'KOH', 'C6H12O6', 'C2H5OH',
     'CH3COOH', 'SO2', 'SO3', 'NO2', 'N2O', 'KMnO4', 'Fe2O3', 'CuSO4',
     'Al2O3', 'MgO', 'CaO', 'Ca(OH)2', 'BaSO4', 'AgNO3', 'NH4Cl', 'NaHCO3',
-    'Na2CO3', 'H3PO4', 'ATP', 'ADP', 'DNA', 'RNA', 'Fe2+', 'Fe3+', 'Cu2+',
-    'Ca2+', 'Mg2+', 'Na+', 'K+', 'Cl-', 'OH-', 'SO4^2-', 'NO3-', 'CO3^2-',
-    'NH4+', 'PO4^3-'
+    'Na2CO3', 'H3PO4', 'ATP', 'ADP', 'DNA', 'RNA',
+    'Fe2+', 'Fe3+', 'Cu2+', 'Ca2+', 'Mg2+', 'Zn2+', 'Al3+', 'Pb2+', 'Sn2+',
+    'Mn2+', 'Ba2+', 'Na+', 'K+', 'H+', 'Ag+', 'H3O+', 'NH4+',
+    'Cl-', 'Br-', 'I-', 'F-', 'OH-', 'CN-', 'HCO3-', 'NO2-', 'NO3-',
+    'SO4^2-', 'CO3^2-', 'PO4^3-', 'O2-', 'S2-', 'CH3COO-'
   ];
 
   /**
-   * Transforms raw chemical compound strings into clean HTML subscript notation
+   * Transforms raw chemical compound/ion strings into clean HTML sub/sup notation.
+   * Handles ionic charges (Fe2+, Cu2+, Ca2+, SO4^2-, PO4^3-, NO3-) BEFORE atom subscripts
+   * so Fe2+ renders as Fe²⁺ (NOT Fe₂⁺).
    */
   function formatChemicalFormula(chem) {
-    let formatted = chem
-      .replace(/([A-Z][a-z]?|\))(\d+)/g, '$1<sub>$2</sub>')
-      .replace(/\^(\d*[+-])/g, '<sup>$1</sup>')
-      .replace(/(\d+)([+-])$/g, '<sup>$1$2</sup>')
-      .replace(/([+-])$/g, '<sup>$1</sup>');
-    return `<span class="stem-chem-badge" title="Chemical Formula">${formatted}</span>`;
+    let s = chem;
+    let chargeHtml = '';
+
+    // 1. Explicit caret charge, e.g. SO4^2-, CO3^2-, PO4^3-
+    const caretCharge = s.match(/\^(\d*[+-])$/);
+    if (caretCharge) {
+      chargeHtml = `<sup>${caretCharge[1]}</sup>`;
+      s = s.slice(0, -caretCharge[0].length);
+    } else if (/^(?:Fe|Cu|Ca|Mg|Zn|Al|Pb|Sn|Mn|Ba|Ni|Co|Cr|O|S)\d+[+-]$/.test(s)) {
+      // Single-element monatomic ion with numeric charge, e.g. Fe2+, Fe3+, Cu2+, Al3+, O2-, S2-
+      const m = s.match(/(\d+)([+-])$/);
+      if (m) {
+        chargeHtml = `<sup>${m[1]}${m[2]}</sup>`;
+        s = s.slice(0, -m[0].length);
+      }
+    } else {
+      // Trailing single charge sign on neutral/polyatomic ion, e.g. Na+, K+, Cl-, OH-, NO3-, NH4+, H3O+, HCO3-
+      const signMatch = s.match(/([+-])$/);
+      if (signMatch) {
+        chargeHtml = `<sup>${signMatch[1]}</sup>`;
+        s = s.slice(0, -1);
+      }
+    }
+
+    // 2. Convert remaining element/group atom counts into subscripts
+    const body = s.replace(/([A-Z][a-z]?|\))(\d+)/g, '$1<sub>$2</sub>');
+    return `<span class="stem-chem-badge" title="Chemical Formula">${body}${chargeHtml}</span>`;
   }
 
   /**
-   * Formats scientific units and exponential notation in plain text
+   * Formats scientific units, negative/positive exponents, and scientific notation in plain text.
    */
   function formatScientificUnits(text) {
     if (!text) return '';
 
-    // Scientific notation: e.g., 3.00 x 10^8 or 3.00 × 10^8 or 6.022 x 10^23
-    text = text.replace(/(\d+(?:\.\d+)?)\s*(?:x|×|\*)\s*10\s*\^\s*(-?\d+)/gi, (m, num, exp) => {
+    // 1. Scientific notation with ^ or space-separated negative exponent:
+    //    e.g. 3.00 x 10^8, 6.626 × 10^-34, 6.626 × 10 -34, 3.3356 x 10 -10
+    text = text.replace(/(\d+(?:\.\d+)?)\s*(?:x|×|\*)\s*10\s*(?:\^\s*(-?\d+)|\s+(-\d+))\b/gi, (m, num, expCaret, expSpace) => {
+      const exp = expCaret !== undefined ? expCaret : expSpace;
       return `<span class="stem-sci-notation">${num} &times; 10<sup>${exp}</sup></span>`;
     });
 
-    // Spaced scientific notation: e.g. 10^-19 J or 10^8 m/s
+    // 2. Standalone 10^-N / 10^N (including spaced negative like "10 -8 J" or "10 -12 F")
     text = text.replace(/\b10\s*\^\s*(-?\d+)\b/g, '10<sup>$1</sup>');
+    text = text.replace(/\b10\s+(-\d+)(?=\s*(?:[a-zA-ZµμΩ°]|$|[.,;)]))/g, '10<sup>$1</sup>');
 
-    // Unicode superscripts to HTML superscripts if present
-    text = text.replace(/([a-zA-Z\)])([⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+)/g, (m, base, sup) => {
+    // 3. Unicode superscripts to HTML superscripts (preserve clean baseline)
+    text = text.replace(/([a-zA-Z\)0-9])([⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+)/g, (m, base, sup) => {
       const charMap = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁺': '+', '⁻': '-' };
       const norm = Array.from(sup).map(c => charMap[c] || c).join('');
       return `${base}<sup>${norm}</sup>`;
     });
 
-    // Common STEM power units: e.g., m/s^2 -> m/s², kg m^-3, mol dm^-3, m s^-1
-    text = text.replace(/\b(mol|kg|m|g|s|cm|dm|rad|cd|A|K|N|J|W|Pa|Hz|V|C|T)\s*(?:dm|m|s|kg|cm)?\s*\^\s*(-?\d+)\b/gi, (m) => {
-      return m.replace(/\^\s*(-?\d+)/g, '<sup>$1</sup>');
+    // 4. Unicode subscripts to HTML subscripts
+    text = text.replace(/([a-zA-Z\)])([₀₁₂₃₄₅₆₇₈₉₊₋]+)/g, (m, base, sub) => {
+      const charMap = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', '₊': '+', '₋': '-' };
+      const norm = Array.from(sub).map(c => charMap[c] || c).join('');
+      return `${base}<sub>${norm}</sub>`;
     });
 
-    // Standard metric compound units: e.g., mol dm-3 -> mol dm<sup>-3</sup>
+    // 5. Explicit caret exponents on SI/compound units and math variables:
+    //    e.g. m^-1, s^-2, cm^-3, gmol^-1, kgmol^-1, kjmol^-1, Wm^-2, kWm^-2, Jkg^-1, ms^-1, mL^-1, sec^-1, sr^-1, nm^-1, ohm^-1, x^-2, x^2, y^-1
+    text = text.replace(/\b(mol|kg|mg|cm|dm|mm|nm|km|sec|min|hr|mL|sr|Hz|rad|eV|cal|kcal|kJ|kW|MW|mW|ohm|gmol|kgmol|kjmol|kcalmol|gcm|kgm|Jkg|Wm|kWm|Km|Wnm|ms|m|g|s|A|K|N|J|W|Pa|V|C|T|L|x|y|z|f|n|r|t|e|p|q|d)\s*\^\s*(-?\d+|[a-zA-Z])\b/gi, (m, base, exp) => {
+      // Avoid matching words that shouldn't get exponent tags inside HTML tags
+      return `${base}<sup>${exp}</sup>`;
+    });
+
+    // 6. Standard metric compound units with hyphen-number: mol dm-3, kg m-3, m s-1, g cm-3
     text = text.replace(/\b(mol\s*dm|kg\s*m|m\s*s|g\s*cm)\s*-\s*(\d+)\b/gi, '$1<sup>-$2</sup>');
+
+    // 7. Plain-text digit-suffix SI area/volume/accel units: g/cm3, kg/m3, m/s2, m3 kg, m2 s, cm3, dm3, mm3, cm2, dm2, mm2
+    text = text.replace(/\b(g\/cm|kg\/m|kg\/dm|mol\/dm|g\/dm|m\/s|cm\/s|km\/h)(2|3)\b/g, '$1<sup>$2</sup>');
+    text = text.replace(/\b(cm|dm|mm|km|nm)(2|3)\b/g, '$1<sup>$2</sup>');
+    text = text.replace(/\b(m)(2|3)(?=\s*(?:kg|s|·|\.|,|;|\)|\/|K|J|W|N|Pa|mol|sec|hr|min|per|is|of|and|or|$))/g, '$1<sup>$2</sup>');
 
     return text;
   }
 
   /**
-   * Pre-processes raw dictionary definition text to beautify chemistry, math symbols, and arrows
+   * Escape HTML special characters safely in plain text (outside math blocks).
+   */
+  function escapePlainHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  /**
+   * Pre-processes raw dictionary definition text to beautify chemistry, math symbols, units, and arrows.
    * IMPORTANT: Protects all LaTeX math blocks ($$...$$ and $...$) from plain text regex tampering.
    */
   function preprocessScienceText(text) {
@@ -171,7 +223,7 @@
 
     // Step 1: Protect LaTeX blocks with unique safe tokens
     const mathTokens = [];
-    let tokenizedText = text;
+    let tokenizedText = String(text);
 
     // First protect display math $$ ... $$
     tokenizedText = tokenizedText.replace(/\$\$([\s\S]+?)\$\$/g, (match) => {
@@ -180,37 +232,63 @@
       return id;
     });
 
-    // Then protect inline math $ ... $
-    tokenizedText = tokenizedText.replace(/\$([^\$\n]+?)\$/g, (match) => {
+    // Then protect inline math $ ... $ (ignore pure currency like $9 million / $93 billion)
+    tokenizedText = tokenizedText.replace(/\$([^\$\n]+?)\$/g, (match, inner) => {
+      // Skip if this looks like currency prose spanning two dollar amounts
+      if (/^\d[\d.,]*\s+(?:million|billion|trillion|thousand|USD|dollars?)/i.test(inner.trim())) {
+        return match;
+      }
       const id = `___STEM_INLINE_MATH_${mathTokens.length}___`;
       mathTokens.push({ id, content: match });
       return id;
     });
 
-    // Step 2: Apply plain-text transformations ONLY to non-math text
-    let res = tokenizedText;
+    // Step 2: Escape raw HTML in plain text (prevents stray "<" / ">" math inequalities from breaking DOM)
+    let res = escapePlainHtml(tokenizedText);
 
-    // Normalize arrows in chemical reactions and processes
-    res = res.replace(/\s*(?:->|-->|→)\s*/g, ' &rarr; ');
-    res = res.replace(/\s*(?:<->|<-->|⇄|⇌)\s*/g, ' &#8652; ');
+    // Normalize arrows in chemical reactions and processes (handle escaped &gt; from step 2)
+    res = res.replace(/\s*(?:-&gt;|--&gt;|→)\s*/g, ' &rarr; ');
+    res = res.replace(/\s*(?:&lt;-&gt;|&lt;--&gt;|⇄|⇌)\s*/g, ' &#8652; ');
 
-    // Normalize Greek characters and plain-text superscripts
-    res = res.replace(/\b([a-zA-Z0-9_]+)\s*(\^|²|³)\s*(\d+)?/g, (match, base, op, exp) => {
-      if (op === '²') return `${base}<sup>2</sup>`;
-      if (op === '³') return `${base}<sup>3</sup>`;
-      if (op === '^' && exp) return `${base}<sup>${exp}</sup>`;
-      return match;
+    // Normalize simple plain-text superscripts on tokens before HTML badges are inserted
+    // (Skip inside token placeholders ___STEM_...___)
+    res = res.replace(/\b(?!___STEM_)([a-zA-Z0-9]+)\s*(\^)\s*(-?\d+)\b/g, (match, base, op, exp) => {
+      // Leave known chemical caret ions for COMMON_CHEMICALS pass (e.g. SO4^2-, CO3^2-, PO4^3-)
+      if (/^(?:SO4|CO3|PO4)$/.test(base) && /^[23]$/.test(exp)) return match;
+      return `${base}<sup>${exp}</sup>`;
     });
 
-    // Format recognized standalone chemical compounds
-    COMMON_CHEMICALS.forEach(chem => {
+    // Format recognized standalone chemical compounds & ions (longest first so H3O+/SO4^2- match before H+/O2-)
+    const sortedChems = COMMON_CHEMICALS.slice().sort((a, b) => b.length - a.length);
+    sortedChems.forEach(chem => {
       const escaped = chem.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
       const regex = new RegExp(`(?<=[\\s(,]|^)${escaped}(?=[\\s).,;:]|$)`, 'g');
-      res = res.replace(regex, formatChemicalFormula(chem));
+      res = res.replace(regex, (m, offset, str) => {
+        // Avoid double-wrapping inside an existing HTML tag or badge
+        const before = str.slice(Math.max(0, offset - 35), offset);
+        if (before.lastIndexOf('<') > before.lastIndexOf('>')) return m;
+        return formatChemicalFormula(chem);
+      });
     });
 
-    // Format scientific units & powers
-    res = formatScientificUnits(res);
+    // Format scientific units & powers (avoid touching inside HTML tags)
+    const parts = res.split(/(<[^>]+>)/g);
+    for (let i = 0; i < parts.length; i += 2) {
+      if (!parts[i] || parts[i].includes('___STEM_')) {
+        // Still allow formatting text around placeholders
+        if (parts[i]) {
+          parts[i] = parts[i].split(/(___STEM_(?:DISPLAY|INLINE)_MATH_\d+___)/g)
+            .map((seg, idx) => (idx % 2 === 0 ? formatScientificUnits(seg) : seg))
+            .join('');
+        }
+        continue;
+      }
+      parts[i] = formatScientificUnits(parts[i]);
+    }
+    res = parts.join('');
+
+    // Convert explicit newlines around blocks gently when not in KaTeX display math
+    res = res.replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>');
 
     // Step 3: Restore protected LaTeX math blocks exactly as original
     mathTokens.forEach(t => {
@@ -260,42 +338,101 @@
     let processedHtml = preprocessScienceText(rawText);
     target.innerHTML = processedHtml;
 
+    function readBraceGroup(str, startIdx) {
+      if (str[startIdx] !== '{') return null;
+      let depth = 0;
+      for (let i = startIdx; i < str.length; i++) {
+        if (str[i] === '{') depth++;
+        else if (str[i] === '}') {
+          depth--;
+          if (depth === 0) return { content: str.slice(startIdx + 1, i), end: i + 1 };
+        }
+      }
+      return null;
+    }
+
     function cleanLatexForPlainDisplay(tex) {
       if (!tex) return '';
-      return tex
-        .replace(/\\text\{([^}]+)\}/g, '$1')
-        .replace(/\\mathbf\{([^}]+)\}/g, '$1')
-        .replace(/\\mathrm\{([^}]+)\}/g, '$1')
-        .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1 / $2)')
-        .replace(/\\sqrt\{([^}]+)\}/g, '√($1)')
+      let out = String(tex);
+
+      // Handle nested \frac / \dfrac / \tfrac
+      let guard = 0;
+      while (/\\[dt]?frac\{/.test(out) && guard++ < 25) {
+        const m = out.match(/\\[dt]?frac\{/);
+        const start = m.index;
+        const g1 = readBraceGroup(out, start + m[0].length - 1);
+        if (!g1) break;
+        let nextIdx = g1.end;
+        while (out[nextIdx] === ' ') nextIdx++;
+        const g2 = readBraceGroup(out, nextIdx);
+        if (!g2) break;
+        out = out.slice(0, start) + '(' + g1.content + ' / ' + g2.content + ')' + out.slice(g2.end);
+      }
+
+      // Handle nested \sqrt{...}
+      guard = 0;
+      while (/\\sqrt\{/.test(out) && guard++ < 25) {
+        const m = out.match(/\\sqrt\{/);
+        const start = m.index;
+        const g = readBraceGroup(out, start + m[0].length - 1);
+        if (!g) break;
+        out = out.slice(0, start) + '√(' + g.content + ')' + out.slice(g.end);
+      }
+
+      // Unwrap text/font commands
+      out = out.replace(/\\(?:text|mathbf|mathrm|mathbb|operatorname|boldsymbol|mathcal)\{([^{}]*)\}/g, '$1');
+
+      out = out
+        .replace(/\\left|\\right/g, '')
         .replace(/\\times/g, '×')
         .replace(/\\cdot/g, '·')
         .replace(/\\approx/g, '≈')
-        .replace(/\\le/g, '≤')
-        .replace(/\\ge/g, '≥')
+        .replace(/\\equiv/g, '≡')
+        .replace(/\\propto/g, '∝')
+        .replace(/\\pm/g, '±')
+        .replace(/\\leq|\\le\b/g, '≤')
+        .replace(/\\geq|\\ge\b/g, '≥')
         .replace(/\\neq/g, '≠')
+        .replace(/\\infty/g, '∞')
+        .replace(/\\to|\\rightarrow|\\longrightarrow/g, '→')
+        .replace(/\\rightleftharpoons/g, '⇌')
+        .replace(/\\implies/g, '⇒')
+        .replace(/\\iff/g, '⇔')
         .replace(/\\pi/g, 'π')
         .replace(/\\theta/g, 'θ')
+        .replace(/\\alpha/g, 'α')
+        .replace(/\\beta/g, 'β')
+        .replace(/\\gamma/g, 'γ')
+        .replace(/\\delta/g, 'δ')
         .replace(/\\lambda/g, 'λ')
+        .replace(/\\mu/g, 'μ')
+        .replace(/\\nu/g, 'ν')
+        .replace(/\\rho/g, 'ρ')
+        .replace(/\\omega/g, 'ω')
         .replace(/\\eta/g, 'η')
         .replace(/\\sigma/g, 'σ')
-        .replace(/\\varepsilon/g, 'ε')
+        .replace(/\\varepsilon|\\epsilon/g, 'ε')
         .replace(/\\Delta/g, 'Δ')
         .replace(/\\Phi/g, 'Φ')
-        .replace(/\\sum/g, 'Σ')
+        .replace(/\\Omega/g, 'Ω')
+        .replace(/\\sum/g, '∑')
+        .replace(/\\prod/g, '∏')
         .replace(/\\int/g, '∫')
         .replace(/\\iint/g, '∬')
+        .replace(/\\iiint/g, '∭')
+        .replace(/\\partial/g, '∂')
         .replace(/\\nabla/g, '∇')
-        .replace(/\\quad/g, ' ')
-        .replace(/\\,/g, ' ')
-        .replace(/\\;/g, ' ')
-        .replace(/\\!/g, '')
+        .replace(/\\quad|\\qquad/g, ' ')
+        .replace(/\\,|\\;|\\:|\\!/g, ' ')
         .replace(/\\\\/g, '<br>')
         .replace(/\\([a-zA-Z]+)/g, '$1')
-        .replace(/\^\{([^}]+)\}/g, '<sup>$1</sup>')
-        .replace(/\^([0-9a-zA-Z+-]+)/g, '<sup>$1</sup>')
-        .replace(/_\{([^}]+)\}/g, '<sub>$1</sub>')
-        .replace(/_([0-9a-zA-Z+-]+)/g, '<sub>$1</sub>');
+        // Braced sup/sub first, then strictly single-char unbraced sup/sub (so x^2y -> x²y, NOT x^(2y))
+        .replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>')
+        .replace(/\^([0-9a-zA-Z+\-])/g, '<sup>$1</sup>')
+        .replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>')
+        .replace(/_([0-9a-zA-Z+\-])/g, '<sub>$1</sub>');
+
+      return out;
     }
 
     function fallbackRender() {
@@ -305,6 +442,7 @@
           return `<div class="stem-formula-card"><div class="stem-formula-header"><span class="stem-formula-badge">Formula</span></div><div class="stem-math-fallback" style="text-align:center; font-style:italic; padding:0.6rem; font-family:'Roboto',serif; font-size:1.1rem;">${cleanLatexForPlainDisplay(math)}</div></div>`;
         })
         .replace(/\$([^\$\n]+?)\$/g, (m, math) => {
+          if (/^\d[\d.,]*\s+(?:million|billion|trillion|thousand|USD|dollars?)/i.test(math.trim())) return m;
           return `<span class="stem-inline-math" style="font-style:italic; font-family:'Roboto',serif;">${cleanLatexForPlainDisplay(math)}</span>`;
         });
     }

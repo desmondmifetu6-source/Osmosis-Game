@@ -81,7 +81,14 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     if (modalDefEl) {
-      modalDefEl.textContent = definition || 'Scientific definition from the 6-In-1 STEM Dictionary.';
+      const rawDef = definition || "Scientific definition from the 6-In-1 STEM Dictionary.";
+      if (typeof window.renderScienceText === "function") {
+        modalDefEl.removeAttribute("data-raw-content");
+        modalDefEl.setAttribute("data-raw-content", rawDef);
+        window.renderScienceText(modalDefEl);
+      } else {
+        modalDefEl.textContent = rawDef;
+      }
     }
     modalEl.classList.add('active');
     if (typeof AudioManager !== 'undefined') AudioManager.play('click');
