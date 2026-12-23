@@ -669,3 +669,49 @@ Source Folder: `p_diagrams/` (September 29, 2026 Pristine Author Captures)
 | 83 | `Screenshot_29-9-2026_154726_.jpeg` | Polarization Angle (Brewster's Angle) | `dict_brewsters_angle.png` | polarization angle, brewster's angle, brewsters angle, polarisation angle, brewster angle |
 | 84 | `Screenshot_29-9-2026_15472_.jpeg` | Point of inflection | `dict_point_of_inflection.png` | point of inflection, inflection point, points of inflection |
 | 85 | `Screenshot_29-9-2026_154736_.jpeg` | Polarimeter | `dict_polarimeter.png` | polarimeter, polarimetry, optical rotation |
+
+
+---
+
+### Section P Series: Batch 3 (Completed) — Screenshots 86 to 122
+Source Folder: `p_diagrams/` (September 29, 2026 Pristine Author Captures)
+
+| # | Source Screenshot | Diagram Content / Caption | Generated Diagram File(s) | Mapped Dictionary Term(s) |
+|---|---|---|---|---|
+| 86 | `Screenshot_29-9-2026_154757_.jpeg` | Chemical Structure of Polyacrylamide | `dict_polyacrylamide.png` | polyacrylamide |
+| 87 | `Screenshot_29-9-2026_154816_.jpeg` | Polychlorinated Biphenyl | `dict_polychlorinated_biphenyl_pcb.png` | polychlorinated biphenyl, polychlorinated biphenyl (pcb) |
+| 88 | `Screenshot_29-9-2026_154830_.jpeg` | Polygon of forces | `dict_polygon_of_forces.png` | polygon of forces |
+| 89 | `Screenshot_29-9-2026_154844_.jpeg` | Chemical Structure of Polymethyl Methacrylate | `dict_polymethyl_methacrylate.png` | polymethyl methacrylate, polymethyl methacrylate (pmma), pmma, perspex |
+| 90 | `Screenshot_29-9-2026_15486_.jpeg` | Polychasium | `dict_polychasium.png` | polychasium |
+| 91 | `Screenshot_29-9-2026_15490_.jpeg` | Chemical Structure of Polypropene, Pp | `dict_polypropene_pp_polypropylene.png` | polypropene, polypropene, pp, polypropene, pp (polypropylene), polypropylene |
+| 92 | `Screenshot_29-9-2026_15510_.jpeg` | Pond ecosystem (pondskater, duckweed, bladderwort, fish, hornwort, water snail, water lily, water beetle, water hyacinth) | `dict_pond.png` | pond, pond ecosystem |
+| 93 | `Screenshot_29-9-2026_155110_.jpeg` | Chemical Structure of Polyvinyl Alcohol | `dict_polyvinyl_alcohol.png` | polyvinyl alcohol |
+| 94 | `Screenshot_29-9-2026_155115_.jpeg` | Chemical Structure of Polyvinyl Chloride | `dict_polyvinyl_chloride.png` | polyvinyl chloride, polyvinyl chloride, pvc, polyvinyl chloride, pvc (polychloroethene), polychloroethene, pvc |
+| 95 | `Screenshot_29-9-2026_155126_.jpeg` | Population Pyramid | `dict_population_pyramid.png` | population pyramid, population pyramid (age structure diagram), age structure diagram, age pyramid |
+| 96 | `Screenshot_29-9-2026_155141_.jpeg` | Position Vector | `dict_position_vector.png` | position vector |
+| 97 | `Screenshot_29-9-2026_15515_.jpeg` | Chemical Structure of Polyvinyl Acetate | `dict_polyvinyl_acetate_pva_pvac.png` | polyvinyl acetate, polyvinyl acetate (pva; pvac), pvac |
+| 98 | `Screenshot_29-9-2026_15520_.jpeg` | Chemical Structure of Potassium Hydrogen Tartrate | `dict_potassium_hydrogen_tartrate.png` | potassium hydrogen tartrate, potassium hydrogen tartrate (cream of tartar; potassium acid tartrate; monopotassium tartrate), cream of tartar, potassium acid tartrate, monopotassium tartrate |
+| 99 | `Screenshot_29-9-2026_155219_.jpeg` | Potentiometer (Fig. I & Fig. II) | `dict_potentiometer.png` | potentiometer |
+| 100 | `Screenshot_29-9-2026_155230_.jpeg` | A potometer (transpiring geranium, reservoir, capillary tube) | `dict_potometer.png` | potometer |
+| 101 | `Screenshot_29-9-2026_155317_.jpeg` | Precessional Motion (Spinning top & Nuclear Precession) | `dict_precessional_motion.png` | precessional motion, precession, nuclear precession |
+| 102 | `Screenshot_29-9-2026_15531_.jpeg` | Lateral view of a prawn | `dict_prawn.png` | prawn |
+| 103 | `Screenshot_29-9-2026_155332_.jpeg` | Graphical illustration of Pressure law (P vs T/K & T/°C) | `dict_pressure_law.png` | pressure law, gay-lussac's law |
+| 104 | `Screenshot_29-9-2026_155337_.jpeg` | Premolars | `dict_premolar.png` | premolar, premolars, premolar (bicuspids), bicuspids |
+| 105 | `Screenshot_29-9-2026_155351_.jpeg` | Mixing the three primary colours | `dict_primary_colour.png` | primary colour, primary colours, primary color, primary colors, additive colour mixing, additive color mixing |
+| 106 | `Screenshot_29-9-2026_155415_.jpeg` | Prisms (Fig 1 triangular, Fig 2 pentagonal, Fig 3 rectangular, Fig 4 hexagonal) | `dict_prisms.png` | prism, prisms |
+| 107 | `Screenshot_29-9-2026_155429_.jpeg` | Chemical Structure of Progesterone | `dict_progesterone.png` | progesterone |
+| 108 | `Screenshot_29-9-2026_155438_.jpeg` | Sinusoidal progressive wave (transverse & longitudinal) | `dict_sinusoidal_progressive_wave.png` | sinusoidal progressive wave, sinusoidal wave, transverse waves, longitudinal waves |
+| 109 | `Screenshot_29-9-2026_155449_.jpeg` | Plane progressive harmonic wave | `dict_progressive_wave.png` | progressive wave, plane progressive harmonic wave, harmonic wave |
+| 110 | `Screenshot_29-9-2026_155513_.jpeg` | Chemical structure of Propane-1,2,3-triol (glycerol) | `dict_propane_1_2_3_triol.png` | propane-1,2,3-triol, propane-1,2,3-triol (glycerine; glycerol), glycerol, glycerine, glycerin |
+| 111 | `Screenshot_29-9-2026_155526_.jpeg` | B is a proper subset of A (B ⊂ A) | `dict_proper_subset.png` | proper subset |
+| 112 | `Screenshot_29-9-2026_15553_.jpeg` | Prop roots (brace roots) | `dict_prop_roots.png` | prop root, prop roots, prop root (brace root), brace root, brace roots |
+| 113 | `Screenshot_29-9-2026_155543_.jpeg` | A fern prothallus, - gametophyte | `dict_prothallus.png` | prothallus, prothallus (prothalium), prothalium, fern prothallus |
+| 114 | `Screenshot_29-9-2026_155611_.jpeg` | Proximal convoluted tubule (PCT) of the nephron and other parts | `dict_proximal_convoluted_tubule.png` | proximal convoluted tubule, pct, proximal convoluted tubule (pct) |
+| 115 | `Screenshot_29-9-2026_155640_.jpeg` | Pulley | `dict_pulley.png` | pulley, pulleys |
+| 116 | `Screenshot_29-9-2026_155722_.jpeg` | Block diagram of radiation pyrometer | `dict_radiation_pyrometer.png` | radiation pyrometer, pyrometer |
+| 117 | `Screenshot_29-9-2026_155728_.jpeg` | Chemical Structure of Pyrogallol | `dict_pyrogallol.png` | pyrogallol, 1,2,3-trihydroxybenzene |
+| 118 | `Screenshot_29-9-2026_155736_.jpeg` | Chemical Structure of Pyrrolidine | `dict_pyrrolidine.png` | pyrrolidine |
+| 119 | `Screenshot_29-9-2026_155746_.jpeg` | Pythagorean right triangle (a²-b², 2ab, a²+b²) | `dict_pythagorean_triangle.png` | pythagorean triangle, primitive pythagorean triangle, pythagorean triples, pythagoras' theorem, pythagorean theorem |
+| 120 | `Screenshot_29-9-2026_15577_.jpeg` | Pyramid (vertex, slant height, base) | `dict_pyramid.png` | pyramid, square pyramid |
+| 121 | `Screenshot_29-9-2026_155811_.jpeg` | Pyranose ring structure | `dict_pyranose.png` | pyranose, pyranose ring |
+| 122 | `Screenshot_29-9-2026_155821_.jpeg` | Chemical Structure of Pyrene | `dict_pyrene.png` | pyrene |

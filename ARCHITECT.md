@@ -36,9 +36,9 @@ He then led the systematic integration of each batch:
 | K       | ✅ Complete | — |
 | N & O   | ✅ Complete — 62 diagrams | 136 terms |
 | L & M   | ✅ Complete — 105 diagrams | 297 terms |
-| P       | 🔜 In Progress | — |
+| P       | ✅ Complete — 122 screenshots | — |
 
-**Total dictionary diagram entries: 2,230+ and growing.**
+**Total dictionary diagram entries: 2,583 mapped terms (1,355 unique diagrams).**
 
 ---
 
