@@ -19,6 +19,10 @@ const Stage7Controller = {
     isFinishing: false,
     flashTimer: null,
     flashCapTimer: null,
+    flashToken: 0,
+    currentWord: '',
+    currentMeaning: '',
+    hiddenNote: 'Now type the word and meaning you saw.',
     helpDeskUsesLeft: 2,
     helpUnlockedIdx: null
   },
@@ -67,6 +71,9 @@ const Stage7Controller = {
       mainBtn: document.getElementById('nd-main-btn'),
       audioBtn: document.getElementById('nd-audio-btn'),
       revealAudioBtn: document.getElementById('nd-reveal-audio-btn'),
+      readyPromptEl: document.getElementById('nd-ready-prompt'),
+      relistenBtn: document.getElementById('nd-relisten-btn'),
+      proceedBtn: document.getElementById('nd-proceed-btn'),
       helpDeskBtn: document.getElementById('nd-help-desk-btn'),
       helpDeskLabel: document.getElementById('nd-help-desk-label'),
       helpCountEl: document.getElementById('nd-help-count'),
@@ -96,10 +103,30 @@ const Stage7Controller = {
 
     if (domCache.audioBtn) {
       domCache.audioBtn.addEventListener('click', () => {
+        if (this.state.phase === 'flash' || this.state.phase === 'ready') {
+          this.playCurrentCardRead({ force: true, waitMinMs: false });
+          return;
+        }
         const { sequence, idx } = this.state;
         const word = sequence && sequence[idx];
         const meaning = word ? this.getWordMeaning(word) : '';
         this.speakCardContent(word, meaning, { force: true });
+      });
+    }
+
+    if (domCache.relistenBtn) {
+      domCache.relistenBtn.addEventListener('click', () => {
+        if (this.state.phase === 'flash' || this.state.phase === 'ready') {
+          this.playCurrentCardRead({ force: true, waitMinMs: false });
+        }
+      });
+    }
+
+    if (domCache.proceedBtn) {
+      domCache.proceedBtn.addEventListener('click', () => {
+        if (this.state.phase === 'flash' || this.state.phase === 'ready') {
+          this.revealRecallInputs();
+        }
       });
     }
 
@@ -200,6 +227,7 @@ const Stage7Controller = {
   },
 
   clearFlashTimer() {
+    this.state.flashToken++;
     if (this.state.flashTimer) {
       clearTimeout(this.state.flashTimer);
       this.state.flashTimer = null;
@@ -208,6 +236,58 @@ const Stage7Controller = {
       clearTimeout(this.state.flashCapTimer);
       this.state.flashCapTimer = null;
     }
+  },
+
+  hideReadyPrompt() {
+    if (this.state.domCache.readyPromptEl) {
+      this.state.domCache.readyPromptEl.classList.remove('open');
+    }
+  },
+
+  showReadyPrompt() {
+    const { domCache, phase } = this.state;
+    if (phase !== 'flash' && phase !== 'ready') return;
+    this.clearFlashTimer();
+    this.state.phase = 'ready';
+    if (domCache.readyPromptEl) {
+      domCache.readyPromptEl.classList.add('open');
+    }
+    if (domCache.audioBtn) {
+      domCache.audioBtn.style.display = 'inline-flex';
+      domCache.audioBtn.textContent = '🔊 Re-listen';
+    }
+    if (domCache.mainBtn) {
+      domCache.mainBtn.style.display = 'none';
+      domCache.mainBtn.disabled = false;
+      domCache.mainBtn.textContent = 'Proceed to Test →';
+    }
+    this.updateHelpDeskUI();
+  },
+
+  revealRecallInputs() {
+    const { domCache, idx, sequence, phase } = this.state;
+    if (phase !== 'flash' && phase !== 'ready') return;
+    this.clearFlashTimer();
+    this.hideReadyPrompt();
+    if (typeof VoiceManager !== 'undefined') {
+      try { VoiceManager.stop(); } catch (_) { }
+    }
+    if (domCache.audioBtn) {
+      domCache.audioBtn.style.display = 'none';
+      domCache.audioBtn.textContent = '🔊 Read Aloud';
+    }
+    if (domCache.memoryBoxEl) {
+      domCache.memoryBoxEl.innerHTML = `<div class="nd-hidden-note">${this.state.hiddenNote}</div>`;
+    }
+    if (domCache.inputWrapEl) domCache.inputWrapEl.style.display = 'block';
+    if (domCache.wordInput) domCache.wordInput.focus();
+    if (domCache.mainBtn) {
+      domCache.mainBtn.style.display = '';
+      domCache.mainBtn.disabled = false;
+      domCache.mainBtn.textContent = (idx === sequence.length - 1) ? 'Check & Finish' : 'Check';
+    }
+    this.state.phase = 'answer';
+    this.updateHelpDeskUI();
   },
 
   finishStage() {
@@ -263,7 +343,8 @@ const Stage7Controller = {
       if (options.onDone) options.onDone();
       return false;
     }
-    const speechText = meaning ? `${word}. ${meaning}` : word;
+    const cleanMeaning = String(meaning || '').replace(/<\/?[^>]+(>|$)/g, ' ').replace(/\s+/g, ' ').trim();
+    const speechText = cleanMeaning ? `${word}. ${cleanMeaning}` : word;
     if (!VoiceManager.synth || (!VoiceManager.isEnabled() && !options.force)) {
       if (options.onDone) options.onDone();
       return false;
@@ -278,16 +359,96 @@ const Stage7Controller = {
 
     VoiceManager.speak(speechText, {
       force: !!options.force,
-      rate: 0.95,
+      rate: 0.94,
       onend: finishOnce,
       onerror: finishOnce
     });
     return true;
   },
 
-  startFlashCountdown(word, meaning, { minMs, hiddenNote }) {
-    const { domCache, idx, sequence } = this.state;
+  playCurrentCardRead({ force = false, waitMinMs = true } = {}) {
+    const { domCache, currentWord, currentMeaning } = this.state;
+    this.clearFlashTimer();
+    this.hideReadyPrompt();
+    const token = this.state.flashToken;
+    this.state.phase = 'flash';
 
+    if (domCache.audioBtn) {
+      domCache.audioBtn.style.display = 'inline-flex';
+      domCache.audioBtn.textContent = '🔊 Re-listen';
+    }
+    if (domCache.mainBtn) {
+      domCache.mainBtn.style.display = '';
+      domCache.mainBtn.disabled = false;
+      domCache.mainBtn.textContent = 'Proceed to Test →';
+    }
+    this.updateHelpDeskUI();
+
+    const minMs = waitMinMs ? this.CONFIG.FLASH_MS : 0;
+    let minElapsed = minMs === 0;
+    let speechDone = false;
+    const startedAt = Date.now();
+
+    const cleanMeaning = String(currentMeaning || '').replace(/<\/?[^>]+(>|$)/g, ' ').replace(/\s+/g, ' ').trim();
+    const speechLen = String(currentWord || '').length + cleanMeaning.length;
+    const estimatedMs = Math.max(minMs + 2500, speechLen * 165 + 3000);
+    const hardCeilingMs = Math.min(60000, estimatedMs + 20000);
+
+    const tryShowReady = () => {
+      if (token !== this.state.flashToken) return;
+      if (minElapsed && speechDone) {
+        this.showReadyPrompt();
+      }
+    };
+
+    if (minMs > 0) {
+      this.state.flashTimer = setTimeout(() => {
+        if (token !== this.state.flashToken) return;
+        minElapsed = true;
+        tryShowReady();
+      }, minMs);
+    }
+
+    const speechStarted = this.speakCardContent(currentWord, currentMeaning, {
+      force,
+      onDone: () => {
+        if (token !== this.state.flashToken) return;
+        speechDone = true;
+        tryShowReady();
+      }
+    });
+
+    if (!speechStarted) {
+      speechDone = true;
+      tryShowReady();
+      return;
+    }
+
+    // Speech-aware safety fallback: never cut off active speech or repeating
+    const checkFallback = (delayMs) => {
+      if (this.state.flashCapTimer) clearTimeout(this.state.flashCapTimer);
+      this.state.flashCapTimer = setTimeout(() => {
+        if (token !== this.state.flashToken) return;
+        const elapsed = Date.now() - startedAt;
+        if (typeof VoiceManager !== 'undefined' && VoiceManager.isSpeaking() && elapsed < hardCeilingMs) {
+          checkFallback(1000);
+          return;
+        }
+        speechDone = true;
+        minElapsed = true;
+        this.showReadyPrompt();
+      }, delayMs);
+    };
+    checkFallback(estimatedMs);
+  },
+
+  startFlashCountdown(word, meaning, { hiddenNote }) {
+    const { domCache } = this.state;
+    this.state.currentWord = word;
+    this.state.currentMeaning = meaning;
+    this.state.hiddenNote = hiddenNote || 'Now type the word and meaning you saw.';
+
+    this.hideReadyPrompt();
     if (domCache.inputWrapEl) domCache.inputWrapEl.style.display = 'none';
     if (domCache.memoryBoxEl) {
       domCache.memoryBoxEl.style.display = 'flex';
@@ -300,66 +461,8 @@ const Stage7Controller = {
         window.renderScienceText(mEl);
       }
     }
-    if (domCache.audioBtn) {
-      domCache.audioBtn.style.display = 'inline-flex';
-    }
-    if (domCache.mainBtn) {
-      domCache.mainBtn.style.flex = '1';
-      domCache.mainBtn.disabled = true;
-      domCache.mainBtn.textContent = 'Memorize...';
-    }
-    this.state.phase = 'flash';
-    this.clearFlashTimer();
-    this.updateHelpDeskUI();
 
-    let minElapsed = false;
-    let speechDone = false;
-    let hidden = false;
-
-    const revealInputs = () => {
-      if (hidden || this.state.phase !== 'flash') return;
-      hidden = true;
-      this.clearFlashTimer();
-      if (typeof VoiceManager !== 'undefined') {
-        try { VoiceManager.stop(); } catch (_) { }
-      }
-      if (domCache.audioBtn) domCache.audioBtn.style.display = 'none';
-      if (domCache.memoryBoxEl) {
-        domCache.memoryBoxEl.innerHTML = `<div class="nd-hidden-note">${hiddenNote}</div>`;
-      }
-      if (domCache.inputWrapEl) domCache.inputWrapEl.style.display = 'block';
-      if (domCache.wordInput) domCache.wordInput.focus();
-      if (domCache.mainBtn) {
-        domCache.mainBtn.disabled = false;
-        domCache.mainBtn.textContent = (idx === sequence.length - 1) ? 'Check & Finish' : 'Check';
-      }
-      this.state.phase = 'answer';
-      this.updateHelpDeskUI();
-    };
-
-    const tryHide = () => {
-      if (minElapsed && speechDone) revealInputs();
-    };
-
-    const speechStarted = this.speakCardContent(word, meaning, {
-      onDone: () => {
-        speechDone = true;
-        setTimeout(tryHide, 350);
-      }
-    });
-    if (!speechStarted) speechDone = true;
-
-    this.state.flashTimer = setTimeout(() => {
-      minElapsed = true;
-      tryHide();
-    }, minMs);
-
-    // Hard safety cap in case browser speech fails to fire onend
-    const speechLen = String(word || '').length + String(meaning || '').length;
-    const maxCapMs = Math.max(minMs, Math.min(28000, speechLen * 95 + 3500));
-    this.state.flashCapTimer = setTimeout(() => {
-      revealInputs();
-    }, maxCapMs);
+    this.playCurrentCardRead({ force: false, waitMinMs: true });
   },
 
   showFlashCard() {
@@ -380,7 +483,6 @@ const Stage7Controller = {
     if (domCache.meaningInput) domCache.meaningInput.value = '';
 
     this.startFlashCountdown(word, meaning, {
-      minMs: this.CONFIG.FLASH_MS,
       hiddenNote: 'Now type the word and meaning you saw.'
     });
   },
@@ -424,12 +526,16 @@ const Stage7Controller = {
       return;
     }
 
-    if (phase === 'flash' || phase === 'answer') {
+    if (phase === 'flash' || phase === 'ready' || phase === 'answer') {
       this.clearFlashTimer();
+      this.hideReadyPrompt();
       if (typeof VoiceManager !== 'undefined') {
         try { VoiceManager.stop(); } catch (_) { }
       }
-      if (domCache.audioBtn) domCache.audioBtn.style.display = 'none';
+      if (domCache.audioBtn) {
+        domCache.audioBtn.style.display = 'none';
+        domCache.audioBtn.textContent = '🔊 Read Aloud';
+      }
       const word = sequence[idx];
       const meaning = this.getWordMeaning(word);
 
@@ -445,6 +551,7 @@ const Stage7Controller = {
       this.updateHelpDeskUI();
       const isLast = idx >= sequence.length - 1;
       if (domCache.mainBtn) {
+        domCache.mainBtn.style.display = '';
         domCache.mainBtn.disabled = false;
         domCache.mainBtn.textContent = isLast ? 'Finish to Results' : 'Next';
       }
@@ -462,6 +569,11 @@ const Stage7Controller = {
 
     if (phase === 'intro' || phase === 'next') {
       this.advanceToNextCard();
+      return;
+    }
+
+    if (phase === 'flash' || phase === 'ready') {
+      this.revealRecallInputs();
       return;
     }
 

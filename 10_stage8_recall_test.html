@@ -184,6 +184,77 @@
       letter-spacing: 0.5px;
     }
 
+    /* ── Ready Check Prompt (after reading finishes) ─────────── */
+    .nd-ready-prompt {
+      width: 100%;
+      background: #eef2ff;
+      border: 1.5px solid #a5b4fc;
+      border-radius: 20px;
+      padding: 1.25rem 1.5rem;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.9rem;
+      text-align: center;
+    }
+
+    .nd-ready-prompt.open {
+      display: flex;
+    }
+
+    .nd-ready-question {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #1e1b4b;
+      line-height: 1.45;
+    }
+
+    .nd-ready-actions {
+      display: flex;
+      gap: 0.75rem;
+      width: 100%;
+      max-width: 440px;
+      justify-content: center;
+    }
+
+    .nd-ready-btn {
+      flex: 1;
+      padding: 0.8rem 1.2rem;
+      border-radius: 14px;
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: transform 0.16s ease, filter 0.16s ease, background 0.16s ease;
+      touch-action: manipulation;
+    }
+
+    .nd-ready-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .nd-ready-btn-relisten {
+      background: #ffffff;
+      border-color: #818cf8;
+      color: #3730a3;
+    }
+
+    .nd-ready-btn-relisten:hover {
+      background: #e0e7ff;
+    }
+
+    .nd-ready-btn-proceed {
+      background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(79, 70, 229, 0.28);
+    }
+
+    .nd-ready-btn-proceed:hover {
+      filter: brightness(1.07);
+    }
+
     /* ── Recall Inputs Section ───────────────────────────────── */
     .nd-input-wrapper {
       width: 100%;
@@ -849,6 +920,10 @@
         font-size: 0.78rem;
         padding: 0.32rem 0.68rem 0.32rem 0.55rem;
       }
+
+      .nd-ready-actions {
+        flex-direction: column;
+      }
     }
   </style>
 </head>
@@ -902,6 +977,15 @@
 
     <!-- Spacious Flashing Definition Hero Area -->
     <div id="nd-memory-box" class="nd-memory-box" style="display: none;"></div>
+
+    <!-- Ready Check Prompt shown after reading finishes -->
+    <div id="nd-ready-prompt" class="nd-ready-prompt" aria-live="polite">
+      <p class="nd-ready-question">Are you okay with this word, or do you want to re-listen?</p>
+      <div class="nd-ready-actions">
+        <button type="button" id="nd-relisten-btn" class="nd-ready-btn nd-ready-btn-relisten">🔊 Re-listen</button>
+        <button type="button" id="nd-proceed-btn" class="nd-ready-btn nd-ready-btn-proceed">Proceed to Test →</button>
+      </div>
+    </div>
 
     <!-- Active Input Section -->
     <div id="nd-input-wrap" class="nd-input-wrapper" style="display: none;">
