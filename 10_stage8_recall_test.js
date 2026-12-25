@@ -254,7 +254,7 @@ const Stage7Controller = {
     }
     if (domCache.audioBtn) {
       domCache.audioBtn.style.display = 'inline-flex';
-      domCache.audioBtn.textContent = '🔊 Re-listen';
+      domCache.audioBtn.textContent = '🔊 Revise';
     }
     if (domCache.mainBtn) {
       domCache.mainBtn.style.display = 'none';
@@ -375,7 +375,7 @@ const Stage7Controller = {
 
     if (domCache.audioBtn) {
       domCache.audioBtn.style.display = 'inline-flex';
-      domCache.audioBtn.textContent = '🔊 Re-listen';
+      domCache.audioBtn.textContent = '🔊 Revise';
     }
     if (domCache.mainBtn) {
       domCache.mainBtn.style.display = '';

@@ -67,13 +67,18 @@ document.addEventListener('DOMContentLoaded', () => {
   // 4. Standard Navigation Buttons
   const routes = {
     'profile-btn': 'module_profile.html',
-    'library-btn': 'module_library.html',
     'about-btn': 'module_about.html'
   };
 
   for (const [id, url] of Object.entries(routes)) {
     const btn = document.getElementById(id);
     if (btn) btn.addEventListener('click', () => navigate(url));
+  }
+
+  // Stop greeting voice when opening the external STEM Dictionary
+  const libraryBtn = document.getElementById('library-btn');
+  if (libraryBtn) {
+    libraryBtn.addEventListener('click', () => stopVoice());
   }
 
   // 5. Play Solo Logic — show popup first
