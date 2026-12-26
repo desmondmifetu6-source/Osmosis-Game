@@ -822,7 +822,7 @@ const MusicManager = {
     if (f.includes('word_hunt') || f.includes('10_stage8_recall_test')) {
       return 'hunt';
     }
-    if (f.includes('module_about') || f.includes('module_play_physical')) {
+    if (f.includes('module_about') || f.includes('module_play_physical') || f.includes('module_contributors')) {
       return 'about';
     }
     if (f.includes('module_library') || f.includes('module_archives') || f.includes('module_profile')) {
@@ -1712,7 +1712,7 @@ function injectUniversalNavBar() {
 
   const currentFile = window.location.pathname.split('/').pop() || 'index.html';
   const hiddenPages = new Set([
-    '', 'index.html', '01_home_menu.html', 'module_about.html', 'module_word_hunt.html', 'extract_pdf.html'
+    '', 'index.html', '01_home_menu.html', 'module_about.html', 'module_contributors.html', 'module_word_hunt.html', 'extract_pdf.html'
   ]);
   if (hiddenPages.has(currentFile)) return;
 
@@ -1743,6 +1743,7 @@ function injectUniversalNavBar() {
     'module_archives.html': '01_home_menu.html',
     'module_profile.html': '01_home_menu.html',
     'module_about.html': '01_home_menu.html',
+    'module_contributors.html': '01_home_menu.html',
     'module_play_physical.html': '01_home_menu.html',
     'multiplayer_lobby.html': '01_home_menu.html',
     'multiplayer_results.html': '01_home_menu.html'

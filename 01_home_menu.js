@@ -67,7 +67,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // 4. Standard Navigation Buttons
   const routes = {
     'profile-btn': 'module_profile.html',
-    'about-btn': 'module_about.html'
+    'about-btn': 'module_about.html',
+    'contributors-btn': 'module_contributors.html'
   };
 
   for (const [id, url] of Object.entries(routes)) {

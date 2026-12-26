@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Contributors Hall of Fame | Osmosis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@700;800;900&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --ink: #271a0e;
+      --ink-soft: #4a3522;
+      --ink-muted: #664c34;
+      --navy: #17345e;
+      --gold: #a97310;
+      --gold-bg: #fdf5e4;
+      --gold-border: rgba(169, 115, 16, 0.34);
+      --line: rgba(110, 74, 38, 0.16);
+      --card: rgba(255, 252, 246, 0.94);
+      --shadow: 0 12px 30px rgba(60, 36, 12, 0.14);
+      --radius: 18px;
+      --max: 1120px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body.hof-page {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+      overflow-x: hidden;
+      background-color: #e7d4b8;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hof-wood-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        linear-gradient(180deg, rgba(255, 251, 242, 0.3) 0%, rgba(244, 229, 204, 0.4) 55%, rgba(232, 210, 176, 0.54) 100%),
+        url('assets/wood_workbench_bg.jpg') center / cover no-repeat,
+        linear-gradient(180deg, #eedfc7 0%, #e4cfa9 50%, #d9be94 100%);
+      pointer-events: none;
+    }
+
+    .osmosis-nav-bar {
+      display: none !important;
+    }
+
+    /* Top Bar */
+    .hof-nav {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.7rem clamp(0.9rem, 4vw, 2rem);
+      background: rgba(255, 250, 240, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .hof-brand {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--navy);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .hof-nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .hof-pill-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      padding: 0.4rem 0.95rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--line);
+      background: #ffffff;
+      color: var(--navy);
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.16s ease, transform 0.16s ease;
+    }
+
+    .hof-pill-link:hover {
+      background: #f5ecdc;
+      transform: translateY(-1px);
+    }
+
+    /* Main Layout */
+    .hof-wrap {
+      width: 100%;
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: clamp(1.5rem, 4vw, 3rem) clamp(0.95rem, 3.5vw, 2rem) 4rem;
+    }
+
+    /* Hero */
+    .hof-hero {
+      background: var(--card);
+      border: 1.5px solid var(--gold-border);
+      border-radius: 26px;
+      padding: clamp(1.8rem, 4.5vw, 3rem) clamp(1.2rem, 4vw, 2.5rem);
+      box-shadow: var(--shadow);
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .hof-eyebrow {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-border);
+      padding: 0.35rem 0.95rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+
+    .hof-hero h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: clamp(1.9rem, 5vw, 3rem);
+      line-height: 1.12;
+      margin: 0 0 0.75rem;
+      color: var(--navy);
+    }
+
+    .hof-hero p {
+      max-width: 660px;
+      margin: 0 auto;
+      font-size: clamp(0.96rem, 2.2vw, 1.08rem);
+      color: var(--ink-soft);
+    }
+
+    .hof-stats {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.7rem;
+      margin-top: 1.4rem;
+    }
+
+    .hof-stat-chip {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0.4rem 0.95rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    /* Section Headings */
+    .hof-section {
+      margin-top: 2.3rem;
+    }
+
+    .hof-section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.4rem 1rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid rgba(23, 52, 94, 0.14);
+    }
+
+    .hof-section-head h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: clamp(1.25rem, 3vw, 1.65rem);
+      margin: 0;
+      color: var(--navy);
+    }
+
+    .hof-section-head span {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    /* Spotlight Cards (Creators & Special Contributors) */
+    .spotlight-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.15rem;
+    }
+
+    .spotlight-card {
+      background: var(--card);
+      border: 1.5px solid var(--gold-border);
+      border-radius: 22px;
+      padding: 1.5rem 1.45rem;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .spotlight-card.creator {
+      background: linear-gradient(160deg, #fffdf8 0%, #fbf2df 100%);
+      border-width: 2px;
+    }
+
+    .spotlight-card.special {
+      background: linear-gradient(160deg, #ffffff 0%, #f3f6fc 100%);
+      border-color: rgba(23, 52, 94, 0.24);
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .role-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      color: var(--gold);
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-border);
+    }
+
+    .spotlight-card.special .role-tag {
+      color: var(--navy);
+      background: #e8eef7;
+      border-color: rgba(23, 52, 94, 0.2);
+    }
+
+    .monogram {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 1rem;
+      color: #ffffff;
+      background: var(--navy);
+      flex-shrink: 0;
+    }
+
+    .spotlight-card.creator .monogram {
+      background: linear-gradient(135deg, #a97310 0%, #d4961d 100%);
+    }
+
+    .spotlight-name {
+      font-family: 'Outfit', sans-serif;
+      font-size: clamp(1.22rem, 2.8vw, 1.48rem);
+      font-weight: 800;
+      color: var(--navy);
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .spotlight-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--gold);
+      margin: 0;
+    }
+
+    .spotlight-card.special .spotlight-title {
+      color: #2c4c7e;
+    }
+
+    .spotlight-desc {
+      font-size: 0.92rem;
+      color: var(--ink-soft);
+      margin: 0.2rem 0 0;
+    }
+
+    /* People Grid (Professors, Doctors, Endorsers) */
+    .people-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 0.95rem;
+    }
+
+    .person-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.05rem 1.15rem;
+      box-shadow: 0 6px 18px rgba(60, 36, 12, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .person-name {
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--navy);
+      margin: 0;
+      line-height: 1.3;
+    }
+
+    .person-subject {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--gold);
+      margin: 0;
+    }
+
+    .person-role {
+      font-size: 0.87rem;
+      color: var(--ink-soft);
+      margin: 0.1rem 0 0;
+      line-height: 1.45;
+    }
+
+    /* Expandable Full Lists */
+    .hof-details {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 6px 18px rgba(60, 36, 12, 0.08);
+      margin-bottom: 0.9rem;
+      overflow: hidden;
+    }
+
+    .hof-details summary {
+      cursor: pointer;
+      list-style: none;
+      padding: 1rem 1.25rem;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .hof-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .hof-details summary::after {
+      content: '+';
+      font-size: 1.3rem;
+      line-height: 1;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .hof-details[open] summary::after {
+      content: '-';
+    }
+
+    .hof-details-body {
+      padding: 0.5rem 1.25rem 1.25rem;
+      border-top: 1px solid var(--line);
+    }
+
+    .compact-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 0.6rem;
+      margin-top: 0.75rem;
+    }
+
+    .compact-item {
+      background: #ffffff;
+      border: 1px solid rgba(110, 74, 38, 0.12);
+      border-radius: 12px;
+      padding: 0.65rem 0.85rem;
+    }
+
+    .compact-item strong {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--navy);
+      line-height: 1.3;
+    }
+
+    .compact-item span {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      margin-top: 0.15rem;
+      line-height: 1.35;
+    }
+
+    /* Filter Search */
+    .hof-search-wrap {
+      margin: 0 0 1rem;
+    }
+
+    .hof-search {
+      width: 100%;
+      max-width: 420px;
+      padding: 0.68rem 1rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--line);
+      background: #ffffff;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.94rem;
+      outline: none;
+    }
+
+    .hof-search:focus {
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(23, 52, 94, 0.12);
+    }
+
+    /* Footer */
+    .hof-footer {
+      margin-top: 2.5rem;
+      text-align: center;
+      color: var(--ink-soft);
+      font-size: 0.88rem;
+    }
+
+    .hof-footer-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 0.85rem;
+      padding: 0.8rem 2rem;
+      border-radius: 999px;
+      background: var(--navy);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.95rem;
+      text-decoration: none;
+      box-shadow: 0 8px 22px rgba(23, 52, 94, 0.28);
+    }
+
+    .hof-footer-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    @media (max-width: 720px) {
+      .spotlight-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .people-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .compact-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hof-nav-actions .hof-pill-about {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body class="hof-page">
+  <div class="hof-wood-layer" aria-hidden="true"></div>
+
+  <header class="hof-nav">
+    <a class="hof-brand" href="01_home_menu.html">Osmosis Hall of Fame</a>
+    <div class="hof-nav-actions">
+      <a class="hof-pill-link hof-pill-about" href="module_about.html">About Osmosis</a>
+      <a class="hof-pill-link" href="01_home_menu.html">← Menu</a>
+    </div>
+  </header>
+
+  <main class="hof-wrap">
+    <!-- Hero -->
+    <section class="hof-hero">
+      <span class="hof-eyebrow">Official Recognition</span>
+      <h1>Contributors Hall of Fame</h1>
+      <p>
+        Honouring the author, engineer, professors, doctors, educators, and national institutions behind
+        the 6-in-1 Science, Technology and Mathematics Dictionary and the Osmosis learning platform.
+      </p>
+      <div class="hof-stats">
+        <span class="hof-stat-chip">2 Creators &amp; Architects</span>
+        <span class="hof-stat-chip">2 Special Contributors</span>
+        <span class="hof-stat-chip">10 Professors</span>
+        <span class="hof-stat-chip">10 Doctors</span>
+        <span class="hof-stat-chip">45+ Educators &amp; Consultants</span>
+      </div>
+    </section>
+
+    <!-- Search -->
+    <div class="hof-search-wrap">
+      <input type="search" id="hof-search" class="hof-search" placeholder="Search any contributor by name, subject, or school..." aria-label="Search contributors">
+    </div>
+
+    <!-- Creators & Architects -->
+    <section class="hof-section">
+      <div class="hof-section-head">
+        <h2>Creators &amp; Architects</h2>
+        <span>The vision and digital engineering behind Osmosis</span>
+      </div>
+      <div class="spotlight-grid">
+        <article class="spotlight-card creator searchable">
+          <div class="badge-row">
+            <span class="role-tag">Author, Editor &amp; Publisher</span>
+            <span class="monogram" aria-hidden="true">GF</span>
+          </div>
+          <h3 class="spotlight-name">Godfried Funkor</h3>
+          <p class="spotlight-title">The UCYDE Centre, Accra</p>
+          <p class="spotlight-desc">
+            Author, Editor, and Publisher of The 6-in-1 Science, Technology and Mathematics Dictionary
+            and originator of the Osmosis rapid learning approach.
+          </p>
+        </article>
+
+        <article class="spotlight-card creator searchable">
+          <div class="badge-row">
+            <span class="role-tag">Lead Engineer &amp; Architect</span>
+            <span class="monogram" aria-hidden="true">DM</span>
+          </div>
+          <h3 class="spotlight-name">Desmond Mifetu</h3>
+          <p class="spotlight-title">Osmosis Digital Platform</p>
+          <p class="spotlight-desc">
+            Lead software engineer and architect who built the interactive Osmosis game engine,
+            digital STEM dictionary platform, diagrams, formulas, and multiplayer battles.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Special Contributors -->
+    <section class="hof-section">
+      <div class="hof-section-head">
+        <h2>Special Contributors</h2>
+        <span>Distinguished STEM leaders</span>
+      </div>
+      <div class="spotlight-grid">
+        <article class="spotlight-card special searchable">
+          <div class="badge-row">
+            <span class="role-tag">Special Contributor</span>
+            <span class="monogram" aria-hidden="true">GC</span>
+          </div>
+          <h3 class="spotlight-name">Prof. Emeritus George Carver Clerk, FGA</h3>
+          <p class="spotlight-title">University of Ghana, Legon</p>
+          <p class="spotlight-desc">
+            Pioneering Ghanaian botanist, plant pathologist, and mycologist, Fellow of the Ghana
+            Academy of Arts and Sciences, and lifelong champion of science education.
+          </p>
+        </article>
+
+        <article class="spotlight-card special searchable">
+          <div class="badge-row">
+            <span class="role-tag">Special Contributor</span>
+            <span class="monogram" aria-hidden="true">EK</span>
+          </div>
+          <h3 class="spotlight-name">Prof. Elsie Effah Kaufmann</h3>
+          <p class="spotlight-title">University of Ghana &amp; NSMQ</p>
+          <p class="spotlight-desc">
+            Biomedical engineer, Dean of the School of Engineering Sciences at the University of Ghana,
+            and Quiz Mistress of the National Science and Maths Quiz.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Professors & Academic Assessors -->
+    <section class="hof-section">
+      <div class="hof-section-head">
+        <h2>Professors &amp; Academic Assessors</h2>
+        <span>From the printed 6-in-1 STEM Dictionary and CSIR assessment</span>
+      </div>
+      <div class="people-grid">
+        <article class="person-card searchable">
+          <p class="person-subject">Physics</p>
+          <h3 class="person-name">Prof. Innocent Kwame Aboh</h3>
+          <p class="person-role">Ag. Director-General, Nuclear Regulatory Authority, Ghana and former Lecturer in Physics, University of Ghana, Legon.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">Chemistry</p>
+          <h3 class="person-name">Prof. Jophus Anamuah-Mensah</h3>
+          <p class="person-role">Former Vice Chancellor, University of Education, Winneba.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">Science &amp; Mathematics Education</p>
+          <h3 class="person-name">Prof. Christian Anthony-Krueger</h3>
+          <p class="person-role">Department of Science and Mathematics Education, University of Cape Coast.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">Civil Engineering</p>
+          <h3 class="person-name">Prof. Geophrey Anornu</h3>
+          <p class="person-role">Lecturer, Civil Engineering Department, Kwame Nkrumah University of Science and Technology, Kumasi.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">Biology</p>
+          <h3 class="person-name">Prof. Daniel K. Attuquayefio</h3>
+          <p class="person-role">Former Head, Animal Biology and Conservation Sciences Department, University of Ghana, Legon.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">Chemistry</p>
+          <h3 class="person-name">Prof. Derick Carboo</h3>
+          <p class="person-role">Lecturer, Chemistry Department, University of Ghana, Legon.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">Agriculture</p>
+          <h3 class="person-name">Prof. Kenneth Danso</h3>
+          <p class="person-role">Associate Professor of Plant Biotechnology, Ghana Atomic Energy Commission and University of Ghana, Legon.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">Mathematics</p>
+          <h3 class="person-name">Prof. Kofi Mireku</h3>
+          <p class="person-role">Head of Mathematics Education Department, University of Education, Winneba.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">Physics</p>
+          <h3 class="person-name">Prof. Theophilus A. Ossei-Anto</h3>
+          <p class="person-role">Former Lecturer, University of Cape Coast, Cape Coast.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">CSIR Assessment</p>
+          <h3 class="person-name">Prof. Robert Kingsford-Adaboh</h3>
+          <p class="person-role">Chairman of Council, CSIR and Ag. Dean, School of Physical and Mathematical Sciences, University of Ghana.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Doctors & Researchers -->
+    <section class="hof-section">
+      <div class="hof-section-head">
+        <h2>Doctors &amp; University Researchers</h2>
+        <span>Subject leads and peer reviewers</span>
+      </div>
+      <div class="people-grid">
+        <article class="person-card searchable">
+          <p class="person-subject">Computer Science</p>
+          <h3 class="person-name">Dr. Deen Jamal Abdulai</h3>
+          <p class="person-role">Head, Computer Science Department, University of Ghana, Legon.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">Biology</p>
+          <h3 class="person-name">Dr. Issa Adams</h3>
+          <p class="person-role">Lecturer, Department of Biological Sciences, KNUST, Kumasi.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">Mathematics</p>
+          <h3 class="person-name">Dr. Douglas Adu-Gyamfi</h3>
+          <p class="person-role">Lecturer and former Head of Mathematics Department, University of Ghana, Legon.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">Chemistry</p>
+          <h3 class="person-name">Dr. Christian Avi</h3>
+          <p class="person-role">Head of Science Laboratory Technology Department, Accra Technical University.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">Computer Science</p>
+          <h3 class="person-name">Dr. Samuel Boateng</h3>
+          <p class="person-role">Post Doctoral Research Fellow, Korea Institute of Science and Technology.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">Statistics</p>
+          <h3 class="person-name">Dr. Kwabena Doku-Amponsah</h3>
+          <p class="person-role">Head, Department of Statistics and Actuarial Science, University of Ghana, Legon.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">Chemistry</p>
+          <h3 class="person-name">Dr. Jerry Joe Harrison</h3>
+          <p class="person-role">Lecturer, Department of Chemistry, University of Ghana, Legon.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">Computer Science</p>
+          <h3 class="person-name">Dr. Ferdinand Apietu Katsriku</h3>
+          <p class="person-role">Former Head, Computer Science Dept., University of Ghana and Senior Lecturer, Middlesex University, UK.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">Computer Science</p>
+          <h3 class="person-name">Dr. Isaac Wiafe</h3>
+          <p class="person-role">Lecturer, Department of Computer Science, University of Ghana, Legon.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">Science Education (UCC)</p>
+          <h3 class="person-name">Dr. Eugene A. Johnson</h3>
+          <p class="person-role">Head of Department, Department of Science Education, University of Cape Coast.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Institutional Endorsers -->
+    <section class="hof-section">
+      <div class="hof-section-head">
+        <h2>National Endorsements</h2>
+        <span>Assessment and adoption leaders</span>
+      </div>
+      <div class="people-grid">
+        <article class="person-card searchable">
+          <p class="person-subject">NaCCA</p>
+          <h3 class="person-name">Felicia Boakye-Yiadom (Mrs.)</h3>
+          <p class="person-role">Acting Executive Secretary, National Council for Curriculum and Assessment, Ministry of Education.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">GAST</p>
+          <h3 class="person-name">Rev. Thomas K. Arboh</h3>
+          <p class="person-role">President, Ghana Association of Science Teachers.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">CHASS</p>
+          <h3 class="person-name">Samuel Ofori-Adjei</h3>
+          <p class="person-role">President, Conference of Heads of Assisted Secondary Schools and African Confederation of Principals.</p>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">NCPTA</p>
+          <h3 class="person-name">Alexander Yaw Danso</h3>
+          <p class="person-role">National President, National Council of Parent-Teacher Associations.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Full Dictionary Contributors & Editorial Consultants -->
+    <section class="hof-section">
+      <details class="hof-details" id="subject-contributors-details">
+        <summary>Subject Contributors (22 Educators &amp; Scientists)</summary>
+        <div class="hof-details-body">
+          <div class="compact-grid">
+            <div class="compact-item searchable"><strong>Ebenezer Acquaah (Mr.)</strong><span>Physics, Ada SHS / Achimota SHS</span></div>
+            <div class="compact-item searchable"><strong>Samuel Kwabena Adane (Mr.)</strong><span>Physics, Achimota SHS</span></div>
+            <div class="compact-item searchable"><strong>Mawutor Kwame Agbeko (Mr.)</strong><span>Biology, Achimota SHS</span></div>
+            <div class="compact-item searchable"><strong>Khalid Ahmed (Mr.)</strong><span>Chemistry, GAEC and University of Ghana</span></div>
+            <div class="compact-item searchable"><strong>Mohammed B. Alhassan (Mr.)</strong><span>Agriculture, Ghana-Lebanon Islamic SHS</span></div>
+            <div class="compact-item searchable"><strong>Kingsley Asiedu (Mr.)</strong><span>Biology, Achimota SHS</span></div>
+            <div class="compact-item searchable"><strong>Seth Asiedu (Mr.)</strong><span>Mathematics, Achimota SHS</span></div>
+            <div class="compact-item searchable"><strong>David Bansa (Mr.)</strong><span>Chemistry, Ghana Atomic Energy Commission</span></div>
+            <div class="compact-item searchable"><strong>Stephanie Kafui Dzukey (Ms.)</strong><span>Mathematics, UCYDE Centre, Accra</span></div>
+            <div class="compact-item searchable"><strong>John Wilberforce Esiah (Mr.)</strong><span>Physics, Former Science Officer, UNESCO Ghana</span></div>
+            <div class="compact-item searchable"><strong>Emmanuel Atta Gyamera (Mr.)</strong><span>Chemistry, Ghana Science Resource Centre</span></div>
+            <div class="compact-item searchable"><strong>George Gyasi Appiah (Mr.)</strong><span>Communication Studies, Central University</span></div>
+            <div class="compact-item searchable"><strong>Benjamin Asiamah Kuffour (Mr.)</strong><span>Chemistry, Achimota SHS</span></div>
+            <div class="compact-item searchable"><strong>T. E. K. Lartey (Mr.)</strong><span>Agriculture, Nsawam SHS</span></div>
+            <div class="compact-item searchable"><strong>Peter Logo (Mr.)</strong><span>Biology, Former President, GAST</span></div>
+            <div class="compact-item searchable"><strong>William Martey (Mr.)</strong><span>Physics, University of Ghana, Legon</span></div>
+            <div class="compact-item searchable"><strong>Ebenezer Nyamavor (Mr.)</strong><span>Chemistry, Nsawam SHS</span></div>
+            <div class="compact-item searchable"><strong>Kobina Otu Okyne (Mr.)</strong><span>Biology, University of Ghana, Legon</span></div>
+            <div class="compact-item searchable"><strong>Nana Kwadwo Oppong-Wusu (Mr.)</strong><span>Chemistry, Achimota SHS</span></div>
+            <div class="compact-item searchable"><strong>Eli Davis Pekyi (Mr.)</strong><span>Mathematics, Achimota SHS</span></div>
+            <div class="compact-item searchable"><strong>Benjamin Wiredu (Mr.)</strong><span>Computer Science, University of Ghana, Legon</span></div>
+            <div class="compact-item searchable"><strong>Grace Gyamfuah Yamoah (Mrs.)</strong><span>Computer Science, University of Ghana, Legon</span></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="hof-details" id="editorial-consultants-details">
+        <summary>Editorial Consultants &amp; Design Team (23 Members)</summary>
+        <div class="hof-details-body">
+          <div class="compact-grid">
+            <div class="compact-item searchable"><strong>Antwi Aning</strong><span>Assessment Unit, NaCCA</span></div>
+            <div class="compact-item searchable"><strong>Agatha Akonor Mills</strong><span>Ghana Publishing Authorities</span></div>
+            <div class="compact-item searchable"><strong>Ohui Agbenyega Allotey</strong><span>Ghana Book Development Council</span></div>
+            <div class="compact-item searchable"><strong>Maxwell Agbewale Koku</strong><span>Ghana Education Service HQ</span></div>
+            <div class="compact-item searchable"><strong>Veronica Odoom</strong><span>Textbooks &amp; Materials, NaCCA</span></div>
+            <div class="compact-item searchable"><strong>Joana Adna Vanderpuiye</strong><span>National Science Resources Centre</span></div>
+            <div class="compact-item searchable"><strong>Sampson Osenda</strong><span>Ghana Library Board</span></div>
+            <div class="compact-item searchable"><strong>Peter Essien</strong><span>Bureau of Ghana Languages</span></div>
+            <div class="compact-item searchable"><strong>Cynthia Amankwa</strong><span>ICT, Presbyterian Boys SHS, Legon</span></div>
+            <div class="compact-item searchable"><strong>Joseph K. Abusah</strong><span>Mathematics, Presbyterian Boys SHS, Legon</span></div>
+            <div class="compact-item searchable"><strong>Raymond Sedzro</strong><span>Biology, Presbyterian Boys SHS, Legon</span></div>
+            <div class="compact-item searchable"><strong>Michael Osei</strong><span>Chemistry, Aquinas SHS, Cantonments</span></div>
+            <div class="compact-item searchable"><strong>Emmanuel Oduro</strong><span>Physics, Aquinas SHS, Cantonments</span></div>
+            <div class="compact-item searchable"><strong>Peter Adjetey</strong><span>Biology &amp; Agric, Achimota SHS</span></div>
+            <div class="compact-item searchable"><strong>David Addo</strong><span>Head of Science, West Africa SHS</span></div>
+            <div class="compact-item searchable"><strong>Robert Obodai Torgbor</strong><span>Mathematics &amp; ICT, West Africa SHS</span></div>
+            <div class="compact-item searchable"><strong>Dominique Julius Cudjoe</strong><span>Physics, West Africa SHS</span></div>
+            <div class="compact-item searchable"><strong>Winfred Agbeko</strong><span>Chemistry, West Africa SHS</span></div>
+            <div class="compact-item searchable"><strong>Kwame Asante</strong><span>Agric Science, Christian Methodist SHS</span></div>
+            <div class="compact-item searchable"><strong>Leslie Aggrey (Mr.)</strong><span>Graphic Design, Indes Procom Ltd.</span></div>
+            <div class="compact-item searchable"><strong>Horla Duwor-Adamadoh (Mrs.)</strong><span>Graphic Design, Patmos-i</span></div>
+            <div class="compact-item searchable"><strong>Jeffrey Acquah (Mr.)</strong><span>Art Director, Patmos-i</span></div>
+            <div class="compact-item searchable"><strong>John Funkor (Mr.)</strong><span>Data Entry &amp; Editing, Singapore</span></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="hof-details" id="acknowledgements-details">
+        <summary>Special Acknowledgements</summary>
+        <div class="hof-details-body">
+          <div class="compact-grid">
+            <div class="compact-item searchable"><strong>200-Member ATU Team</strong><span>Accra Technical University initial data collection</span></div>
+            <div class="compact-item searchable"><strong>Genevieve Nasser (Ms.)</strong><span>Consultant coordination</span></div>
+            <div class="compact-item searchable"><strong>Wilberforce Esiah (Mr.)</strong><span>Consultant coordination</span></div>
+            <div class="compact-item searchable"><strong>Dr. Erasmus Owusu</strong><span>Consultant coordination</span></div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <footer class="hof-footer">
+      <p>Published by The UCYDE Centre, Accra &bull; ISBN: 978-9988-2-4532-0</p>
+      <a class="hof-footer-btn" href="01_home_menu.html">← Return to Main Menu</a>
+    </footer>
+  </main>
+
+  <script src="core_shared_state.js"></script>
+  <script>
+    (function () {
+      const search = document.getElementById('hof-search');
+      if (!search) return;
+      const items = Array.from(document.querySelectorAll('.searchable'));
+      const detailPanels = Array.from(document.querySelectorAll('.hof-details'));
+
+      search.addEventListener('input', () => {
+        const q = search.value.trim().toLowerCase();
+        items.forEach(el => {
+          const match = !q || el.textContent.toLowerCase().includes(q);
+          el.style.display = match ? '' : 'none';
+        });
+        if (q) {
+          detailPanels.forEach(panel => {
+            const hasVisible = Array.from(panel.querySelectorAll('.searchable')).some(el => el.style.display !== 'none');
+            panel.open = hasVisible;
+          });
+        }
+      });
+    })();
+  </script>
+</body>
+
+</html>
