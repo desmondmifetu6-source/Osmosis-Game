@@ -142,6 +142,403 @@ app.get('/api/version', (_req, res) => {
   res.json({ version: SERVER_START_TIME });
 });
 
+// =====================================================================
+// Osmosis AI STEM Tutor (Dictionary RAG + Optional Live Gemini Upgrade)
+// =====================================================================
+app.use('/api/assistant', express.json({ limit: '32kb' }));
+
+let _ragIndex = null;
+const RAG_STOPWORDS = new Set([
+  'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'with', 'by', 'of',
+  'as', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'it', 'this', 'that', 'these',
+  'those', 'what', 'which', 'who', 'whom', 'whose', 'why', 'how', 'when', 'where', 'can',
+  'could', 'would', 'should', 'will', 'do', 'does', 'did', 'me', 'my', 'you', 'your',
+  'tell', 'about', 'explain', 'define', 'definition', 'meaning', 'mean', 'means', 'give',
+  'show', 'find', 'please', 'help', 'know', 'between', 'compare', 'difference', 'differences',
+  'vs', 'versus', 'diagram', 'picture', 'image', 'formula', 'equation', 'quiz', 'test', 'ask',
+  'question', 'something', 'random', 'simple', 'simply', 'like', 'some', 'more', 'from', 'into'
+]);
+
+function normalizeKey(str) {
+  return String(str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function stripTags(str) {
+  return String(str || '').replace(/<\/?[^>]+(>|$)/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function loadRagIndex() {
+  if (_ragIndex) return _ragIndex;
+  const entries = [];
+  const exactMap = new Map();
+  const normMap = new Map();
+  const diagramsMap = new Map();
+
+  try {
+    const rawDiag = JSON.parse(fs.readFileSync(path.join(__dirname, 'dictionary_diagrams_map.json'), 'utf8'));
+    for (const [k, v] of Object.entries(rawDiag || {})) {
+      if (typeof v === 'string' && v.trim()) {
+        diagramsMap.set(k.toLowerCase().trim(), v.trim());
+        diagramsMap.set(normalizeKey(k), v.trim());
+      }
+    }
+  } catch (err) {
+    console.warn('RAG diagram map load warning:', err.message);
+  }
+
+  try {
+    const rawDict = JSON.parse(fs.readFileSync(path.join(__dirname, 'dictionary.json'), 'utf8'));
+    for (const list of Object.values(rawDict || {})) {
+      if (!Array.isArray(list)) continue;
+      for (const item of list) {
+        if (!item || !item.word || !item.definition) continue;
+        const word = String(item.word).trim();
+        const wl = word.toLowerCase();
+        const def = String(item.definition).trim();
+        const synonyms = Array.isArray(item.synonyms) ? item.synonyms.map((s) => String(s).trim()).filter(Boolean) : [];
+        let diagram = diagramsMap.get(wl) || diagramsMap.get(normalizeKey(wl)) || null;
+        if (!diagram && synonyms.length) {
+          for (const syn of synonyms) {
+            const d = diagramsMap.get(syn.toLowerCase()) || diagramsMap.get(normalizeKey(syn));
+            if (d) { diagram = d; break; }
+          }
+        }
+        const entry = {
+          word,
+          lower: wl,
+          norm: normalizeKey(wl),
+          synonyms,
+          synonymsLower: synonyms.map((s) => s.toLowerCase()),
+          def,
+          defLower: stripTags(def).toLowerCase(),
+          diagram
+        };
+        entries.push(entry);
+        if (!exactMap.has(wl)) exactMap.set(wl, entry);
+        if (entry.norm && !normMap.has(entry.norm)) normMap.set(entry.norm, entry);
+        for (const sl of entry.synonymsLower) {
+          if (!exactMap.has(sl)) exactMap.set(sl, entry);
+          const sn = normalizeKey(sl);
+          if (sn && !normMap.has(sn)) normMap.set(sn, entry);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('RAG dictionary load warning:', err.message);
+  }
+
+  _ragIndex = { entries, exactMap, normMap, count: entries.length };
+  console.log(`[RAG] Indexed ${entries.length} STEM entries (${diagramsMap.size} diagram aliases).`);
+  return _ragIndex;
+}
+
+function searchRagEntries(query, index, limit = 4) {
+  const clean = String(query || '').trim().toLowerCase();
+  if (!clean) return [];
+  const normQ = normalizeKey(clean);
+  const scored = new Map();
+
+  const addScore = (entry, pts) => {
+    const prev = scored.get(entry.word) || { entry, score: 0 };
+    if (pts > prev.score) prev.score = pts;
+    else prev.score += Math.min(pts, 12);
+    scored.set(entry.word, prev);
+  };
+
+  if (index.exactMap.has(clean)) addScore(index.exactMap.get(clean), 100);
+  if (normQ && index.normMap.has(normQ)) addScore(index.normMap.get(normQ), 95);
+
+  const tokens = clean
+    .replace(/[^a-z0-9\s-]/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length >= 2 && !RAG_STOPWORDS.has(t));
+
+  // Also test stripped phrase (e.g. "what is osmosis" -> "osmosis")
+  const phrase = tokens.join(' ').trim();
+  if (phrase && phrase !== clean) {
+    if (index.exactMap.has(phrase)) addScore(index.exactMap.get(phrase), 98);
+    const pn = normalizeKey(phrase);
+    if (pn && index.normMap.has(pn)) addScore(index.normMap.get(pn), 92);
+  }
+
+  // Test individual keywords for exact/synonym match
+  for (const tok of tokens) {
+    if (index.exactMap.has(tok)) addScore(index.exactMap.get(tok), 65);
+    const tn = normalizeKey(tok);
+    if (tn.length >= 3 && index.normMap.has(tn)) addScore(index.normMap.get(tn), 60);
+  }
+
+  // Broad scan only when we need richer matches
+  if (tokens.length > 0 && scored.size < limit) {
+    for (let i = 0; i < index.entries.length; i++) {
+      const e = index.entries[i];
+      let s = 0;
+      if (phrase && phrase.length >= 3 && e.lower.startsWith(phrase)) s += 52 - Math.min(18, Math.max(0, e.lower.length - phrase.length));
+      else if (phrase && phrase.length >= 4 && e.lower.includes(phrase)) s += 38;
+      let hitCount = 0;
+      for (const tok of tokens) {
+        if (tok.length < 3) continue;
+        if (e.lower.includes(tok)) { hitCount++; s += 16; }
+        else if (e.defLower.includes(tok)) { hitCount++; s += 5; }
+      }
+      if (hitCount > 0 && s >= 10) {
+        addScore(e, s + (e.diagram ? 3 : 0));
+      }
+    }
+  }
+
+  return Array.from(scored.values())
+    .sort((a, b) => b.score - a.score || a.entry.word.length - b.entry.word.length)
+    .slice(0, limit)
+    .map((x) => x.entry);
+}
+
+function buildQuizCard(topic, index) {
+  let pool = [];
+  if (topic) {
+    pool = searchRagEntries(topic, index, 25).filter((e) => stripTags(e.def).length >= 25);
+  }
+  if (pool.length < 4) {
+    // Pick rich, engaging terms that have clean definitions (prefer terms with diagrams!)
+    const withDiag = index.entries.filter((e) => e.diagram && e.word.length >= 4 && e.word.length <= 22 && stripTags(e.def).length >= 35 && stripTags(e.def).length <= 260);
+    const source = withDiag.length >= 10 ? withDiag : index.entries;
+    for (let i = 0; i < 12 && pool.length < 10; i++) {
+      const pick = source[Math.floor(Math.random() * source.length)];
+      if (pick && !pool.some((p) => p.word === pick.word)) pool.push(pick);
+    }
+  }
+  const target = pool[Math.floor(Math.random() * Math.min(pool.length, 6))] || index.entries[0];
+  if (!target) return null;
+
+  const distractors = [];
+  const used = new Set([target.lower]);
+  for (const cand of pool) {
+    if (distractors.length >= 3) break;
+    if (!used.has(cand.lower)) {
+      used.add(cand.lower);
+      distractors.push(cand.word);
+    }
+  }
+  while (distractors.length < 3 && index.entries.length > 4) {
+    const pick = index.entries[Math.floor(Math.random() * index.entries.length)];
+    if (pick && !used.has(pick.lower)) {
+      used.add(pick.lower);
+      distractors.push(pick.word);
+    }
+  }
+  const options = [target.word, ...distractors].sort(() => Math.random() - 0.5);
+  const maskedDef = stripTags(target.def).replace(new RegExp(target.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '_____');
+
+  return {
+    answer: target.word,
+    question: `Which STEM term matches this definition from the 6-in-1 Dictionary?`,
+    clue: maskedDef.length > 260 ? `${maskedDef.slice(0, 257)}...` : maskedDef,
+    options,
+    explanation: target.def,
+    diagram: target.diagram || null
+  };
+}
+
+function buildLocalTutorReply(question, index) {
+  const q = String(question || '').trim();
+  const ql = q.toLowerCase();
+
+  // Greeting
+  if (/^(hi|hello|hey|good (morning|afternoon|evening)|yo|sup|akwaaba)\b/i.test(ql) && q.split(/\s+/).length <= 5) {
+    return {
+      reply: `Akwaaba! I am the Osmosis STEM Tutor, connected straight to all ${index.count.toLocaleString()} entries in the 6-in-1 Science, Technology and Mathematics Dictionary. Ask me to define a term, compare two ideas, show a diagram, or quiz you!`,
+      sources: [],
+      mode: 'dictionary'
+    };
+  }
+
+  // Quiz request
+  if (/\b(quiz|test me|practice question|ask me a question|mcq)\b/i.test(ql)) {
+    const topic = ql.replace(/\b(quiz|me|on|about|test|give|a|an|practice|question|ask|mcq|please|some|biology|chemistry|physics|math|maths|agriculture|ict)\b/gi, (m) =>
+      /biology|chemistry|physics|math|maths|agriculture|ict/i.test(m) ? m : ' '
+    ).replace(/\s+/g, ' ').trim();
+    const quiz = buildQuizCard(topic, index);
+    if (quiz) {
+      return {
+        reply: `Quick quiz from the 6-in-1 STEM Dictionary! Read the clue below and tap the right term.`,
+        sources: [{ word: quiz.answer, definition: '', diagram: null, hidden: true }],
+        quiz,
+        mode: 'dictionary'
+      };
+    }
+  }
+
+  // Comparison request ("difference between X and Y", "X vs Y", "compare X and Y")
+  const cmpMatch = q.match(/(?:difference between|differences between|compare)\s+(.+?)\s+(?:and|with|to)\s+(.+?)(?:\?|$)/i) ||
+    q.match(/^(.+?)\s+(?:vs\.?|versus)\s+(.+?)(?:\?|$)/i);
+  if (cmpMatch) {
+    const termA = cmpMatch[1].replace(/^(a|an|the)\s+/i, '').trim();
+    const termB = cmpMatch[2].replace(/^(a|an|the)\s+/i, '').trim();
+    const hitA = searchRagEntries(termA, index, 1)[0];
+    const hitB = searchRagEntries(termB, index, 1)[0];
+    if (hitA && hitB && hitA.word !== hitB.word) {
+      const defA = stripTags(hitA.def);
+      const defB = stripTags(hitB.def);
+      const shortA = defA.length > 260 ? `${defA.slice(0, 257)}...` : defA;
+      const shortB = defB.length > 260 ? `${defB.slice(0, 257)}...` : defB;
+      return {
+        reply: `Here is how the 6-in-1 STEM Dictionary defines both terms side by side:\n\n1. ${hitA.word.toUpperCase()}: ${shortA}\n\n2. ${hitB.word.toUpperCase()}: ${shortB}\n\nKey study tip: focus on what each one acts on, where it happens, and what it produces.`,
+        sources: [
+          { word: hitA.word, definition: hitA.def, diagram: hitA.diagram, synonyms: hitA.synonyms.slice(0, 4) },
+          { word: hitB.word, definition: hitB.def, diagram: hitB.diagram, synonyms: hitB.synonyms.slice(0, 4) }
+        ],
+        mode: 'dictionary'
+      };
+    }
+  }
+
+  // Standard RAG lookup
+  const wantDiagram = /\b(diagram|picture|image|draw|show)\b/i.test(ql);
+  const matches = searchRagEntries(q, index, 4);
+  if (matches.length === 0) {
+    return {
+      reply: `I searched all ${index.count.toLocaleString()} entries in the 6-in-1 STEM Dictionary and did not find an exact match for "${q}". Try a shorter science term like "osmosis", "photosynthesis", "mitosis", or "Newton's law", or tap Quiz Me!`,
+      sources: [],
+      mode: 'dictionary'
+    };
+  }
+
+  const best = matches[0];
+  const related = matches.slice(1).map((m) => m.word);
+  let reply = `According to the 6-in-1 STEM Dictionary, **${best.word.toUpperCase()}**: ${stripTags(best.def)}`;
+  if (best.synonyms && best.synonyms.length > 0) {
+    reply += `\n\nAlso known as: ${best.synonyms.slice(0, 4).join(', ')}.`;
+  }
+  if (wantDiagram && best.diagram) {
+    reply += `\n\nI attached the dictionary diagram for ${best.word} right below.`;
+  } else if (wantDiagram && !best.diagram) {
+    const withDiag = matches.find((m) => m.diagram);
+    if (withDiag) {
+      reply += `\n\nI did not find a diagram directly on ${best.word}, so I attached the closest diagram (${withDiag.word}).`;
+    } else {
+      reply += `\n\nThere is no mapped diagram for ${best.word} yet, though the full definition is shown below.`;
+    }
+  }
+  if (related.length > 0) {
+    reply += `\n\nRelated terms you can ask about: ${related.join(', ')}.`;
+  }
+
+  return {
+    reply,
+    sources: matches.slice(0, 2).map((m) => ({
+      word: m.word,
+      definition: m.def,
+      diagram: m.diagram,
+      synonyms: m.synonyms.slice(0, 4)
+    })),
+    mode: 'dictionary'
+  };
+}
+
+async function askGeminiWithRag(question, matches, index) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return null;
+
+  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+  const contextText = matches.length > 0
+    ? matches.map((m, i) => `[${i + 1}] ${m.word}${m.synonyms.length ? ` (aliases: ${m.synonyms.slice(0, 4).join(', ')})` : ''}: ${stripTags(m.def)}`).join('\n\n')
+    : 'No direct dictionary entry matched the query.';
+
+  const prompt = [
+    'You are the Osmosis STEM Tutor, helping Ghanaian and West African students master Science, Technology, and Mathematics using the 6-in-1 STEM Dictionary.',
+    'Keep answers clear, encouraging, accurate, and concise (under 150 words unless comparing two concepts).',
+    'Base your explanation directly on the dictionary entries below first. Do not invent fake citations.',
+    'Use plain sentences without long em-dashes.',
+    '',
+    'DICTIONARY ENTRIES:',
+    contextText,
+    '',
+    `STUDENT QUESTION: ${question}`
+  ].join('\n');
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 14000);
+  try {
+    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
+      body: JSON.stringify({ model, input: prompt }),
+      signal: controller.signal
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    // Extract text from Interactions API response (supports steps/outputs variations)
+    let text = '';
+    if (typeof data.output_text === 'string') {
+      text = data.output_text;
+    } else if (Array.isArray(data.outputs)) {
+      text = data.outputs.map((o) => o.text || '').join('').trim();
+    } else if (Array.isArray(data.steps)) {
+      const parts = [];
+      for (const s of data.steps) {
+        if (s && s.type === 'model_output' && Array.isArray(s.content)) {
+          for (const c of s.content) {
+            if (c && c.text) parts.push(c.text);
+          }
+        }
+      }
+      text = parts.join('').trim();
+    }
+    if (!text) return null;
+    return {
+      reply: text,
+      sources: matches.slice(0, 2).map((m) => ({
+        word: m.word,
+        definition: m.def,
+        diagram: m.diagram,
+        synonyms: m.synonyms.slice(0, 4)
+      })),
+      mode: 'gemini'
+    };
+  } catch (err) {
+    console.warn('Gemini tutor fallback to dictionary mode:', err.message);
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+app.get('/api/assistant/status', (_req, res) => {
+  const index = loadRagIndex();
+  res.json({
+    ok: true,
+    entries: index.count,
+    mode: process.env.GEMINI_API_KEY ? 'gemini' : 'dictionary'
+  });
+});
+
+app.post('/api/assistant', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const question = String(req.body?.question || '').trim().slice(0, 400);
+  if (!question) {
+    return res.status(400).json({ error: 'Please type or say a question first.' });
+  }
+
+  const index = loadRagIndex();
+  const isQuiz = /\b(quiz|test me|practice question|ask me a question|mcq)\b/i.test(question);
+
+  // Quizzes always use exact dictionary cards so grading is 100% deterministic
+  if (isQuiz) {
+    return res.json(buildLocalTutorReply(question, index));
+  }
+
+  const matches = searchRagEntries(question, index, 4);
+  if (process.env.GEMINI_API_KEY) {
+    const live = await askGeminiWithRag(question, matches, index);
+    if (live) return res.json(live);
+  }
+
+  return res.json(buildLocalTutorReply(question, index));
+});
+
 // Room Data Storage (in-memory)
 const rooms = {};
 const disconnectTimers = new Map(); // key: `${roomId}:${playerKey}` -> timeoutId
