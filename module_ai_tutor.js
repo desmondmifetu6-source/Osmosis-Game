@@ -24,6 +24,7 @@
   let isBusy = false;
   let recognition = null;
   let isListening = false;
+  let lastInteractionId = null;
 
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -89,13 +90,30 @@
     scrollToBottom();
   }
 
-  function appendAssistantMessage(payload) {
+  function appendAssistantMessage(payload, animateStream = false) {
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg assistant';
 
     const textEl = document.createElement('div');
     textEl.className = 'ai-msg-text';
-    renderRichText(textEl, payload.reply || '');
+    const fullReply = String(payload.reply || '');
+    if (animateStream && fullReply.length > 0 && activeMode === 'chat') {
+      const words = fullReply.replace(/\*\*/g, '').split(/(\s+)/);
+      let idx = 0;
+      const step = Math.max(2, Math.ceil(words.length / 45));
+      const streamTimer = setInterval(() => {
+        idx = Math.min(words.length, idx + step);
+        textEl.textContent = words.slice(0, idx).join('');
+        scrollToBottom();
+        if (idx >= words.length) {
+          clearInterval(streamTimer);
+          renderRichText(textEl, fullReply);
+          scrollToBottom();
+        }
+      }, 22);
+    } else {
+      renderRichText(textEl, fullReply);
+    }
     wrap.appendChild(textEl);
 
     // Interactive quiz card
@@ -196,6 +214,23 @@
       wrap.appendChild(card);
     });
 
+    // Web research sources (when Gemini used Google Search)
+    if (Array.isArray(payload.webSources) && payload.webSources.length > 0) {
+      const webWrap = document.createElement('div');
+      webWrap.className = 'ai-web-sources';
+      payload.webSources.forEach((ws) => {
+        if (!ws || !ws.url) return;
+        const a = document.createElement('a');
+        a.className = 'ai-web-link';
+        a.href = ws.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = `🔎 ${ws.title || 'Source'}`;
+        webWrap.appendChild(a);
+      });
+      wrap.appendChild(webWrap);
+    }
+
     // Action row (Read Aloud + Open in Dictionary)
     const actions = document.createElement('div');
     actions.className = 'ai-msg-actions';
@@ -230,7 +265,7 @@
     const div = document.createElement('div');
     div.className = 'ai-msg assistant';
     div.id = 'ai-typing';
-    div.textContent = 'Searching the 6-in-1 STEM Dictionary...';
+    div.textContent = 'Searching 6-in-1 Dictionary & researching live...';
     messagesEl.appendChild(div);
     scrollToBottom();
     return div;
@@ -262,14 +297,15 @@
       const res = await fetch('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: q })
+        body: JSON.stringify({ question: q, previousInteractionId: lastInteractionId })
       });
       const data = await res.json();
       typing.remove();
       if (!res.ok) {
         appendAssistantMessage({ reply: data.error || 'Could not reach the tutor right now. Please try again.' });
       } else {
-        appendAssistantMessage(data);
+        if (data.interactionId) lastInteractionId = data.interactionId;
+        appendAssistantMessage(data, true);
         if (activeMode === 'voice') {
           voiceStatus.textContent = 'Speaking answer...';
           const speakText = data.quiz ? `${data.reply} ${data.quiz.clue}` : data.reply;
@@ -362,9 +398,10 @@
 
   function seedWelcome() {
     messagesEl.innerHTML = '';
+    lastInteractionId = null;
     const user = (typeof sharedState !== 'undefined' && sharedState.load().username) || 'Scholar';
     appendAssistantMessage({
-      reply: `Akwaaba, ${user}! Ask me anything from the 6-in-1 Science, Technology and Mathematics Dictionary. I can define terms, compare two concepts, show diagrams, or quiz you live.`,
+      reply: `Hello, ${user}! Ask me anything from the 6-in-1 Science, Technology and Mathematics Dictionary or any STEM topic. I can research live, explain concepts, show diagrams, or quiz you!`,
       sources: []
     });
   }

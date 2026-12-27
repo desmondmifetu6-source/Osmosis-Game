@@ -344,9 +344,9 @@ function buildLocalTutorReply(question, index) {
   const ql = q.toLowerCase();
 
   // Greeting
-  if (/^(hi|hello|hey|good (morning|afternoon|evening)|yo|sup|akwaaba)\b/i.test(ql) && q.split(/\s+/).length <= 5) {
+  if (/^(hi|hello|hey|good (morning|afternoon|evening)|yo|sup)\b/i.test(ql) && q.split(/\s+/).length <= 5) {
     return {
-      reply: `Akwaaba! I am the Osmosis STEM Tutor, connected straight to all ${index.count.toLocaleString()} entries in the 6-in-1 Science, Technology and Mathematics Dictionary. Ask me to define a term, compare two ideas, show a diagram, or quiz you!`,
+      reply: `Hello! I am the Osmosis STEM Tutor, connected straight to all ${index.count.toLocaleString()} entries in the 6-in-1 Science, Technology and Mathematics Dictionary. Ask me to define a term, research a topic, compare two ideas, show a diagram, or quiz you!`,
       sources: [],
       mode: 'dictionary'
     };
@@ -437,7 +437,7 @@ function buildLocalTutorReply(question, index) {
 
 let _lastGeminiStatus = null;
 
-async function askGeminiWithRag(question, matches, index) {
+async function askGeminiWithRag(question, matches, index, previousInteractionId) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) return null;
 
@@ -450,9 +450,9 @@ async function askGeminiWithRag(question, matches, index) {
     : 'No direct dictionary entry matched the query.';
 
   const prompt = [
-    'You are the Osmosis STEM Tutor, helping Ghanaian and West African students master Science, Technology, and Mathematics using the 6-in-1 STEM Dictionary.',
-    'Keep answers clear, encouraging, accurate, and concise (under 150 words unless comparing two concepts).',
-    'Base your explanation directly on the dictionary entries below first. Do not invent fake citations.',
+    'You are the Osmosis STEM Tutor, a real-time research and study assistant for Science, Technology, and Mathematics.',
+    'Keep answers clear, encouraging, accurate, and practical (concise unless comparing concepts or explaining step-by-step).',
+    'Always ground definitions in the 6-in-1 STEM Dictionary entries below first, and use Google Search when the student asks for recent facts, deeper research, real-world examples, or topics beyond the dictionary.',
     'Use plain sentences without long em-dashes.',
     '',
     'DICTIONARY ENTRIES:',
@@ -463,8 +463,17 @@ async function askGeminiWithRag(question, matches, index) {
 
   for (const model of modelCandidates) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 14000);
+    const timeout = setTimeout(() => controller.abort(), 18000);
     try {
+      const payload = {
+        model,
+        input: prompt,
+        tools: [{ type: 'google_search' }]
+      };
+      if (previousInteractionId) {
+        payload.previous_interaction_id = String(previousInteractionId).slice(0, 160);
+      }
+
       const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
         method: 'POST',
         headers: {
@@ -472,7 +481,7 @@ async function askGeminiWithRag(question, matches, index) {
           'x-goog-api-key': apiKey,
           'Api-Revision': '2026-05-20'
         },
-        body: JSON.stringify({ model, input: prompt }),
+        body: JSON.stringify(payload),
         signal: controller.signal
       });
       _lastGeminiStatus = { status: resp.status, model, at: new Date().toISOString() };
@@ -484,22 +493,40 @@ async function askGeminiWithRag(question, matches, index) {
         continue;
       }
       const data = await resp.json();
-      // Extract text from Interactions API response (steps -> model_output -> content[].text)
+      // Extract text and any Google Search web citations from Interactions API response
       let text = '';
+      const webSources = [];
+      const seenUrls = new Set();
+
       if (typeof data.output_text === 'string' && data.output_text.trim()) {
         text = data.output_text.trim();
       } else if (Array.isArray(data.outputs)) {
         text = data.outputs.map((o) => o && o.text ? o.text : '').join('').trim();
-      } else if (Array.isArray(data.steps)) {
+      }
+
+      if (Array.isArray(data.steps)) {
         const parts = [];
         for (const s of data.steps) {
-          if (s && s.type === 'model_output' && Array.isArray(s.content)) {
+          if (!s) continue;
+          if (!text && s.type === 'model_output' && Array.isArray(s.content)) {
             for (const c of s.content) {
               if (c && typeof c.text === 'string') parts.push(c.text);
             }
           }
+          if (s.type === 'google_search_result' && Array.isArray(s.result)) {
+            for (const item of s.result) {
+              const url = item && item.url ? String(item.url) : '';
+              if (url && !seenUrls.has(url) && webSources.length < 4) {
+                seenUrls.add(url);
+                webSources.push({
+                  title: String(item.title || url).slice(0, 90),
+                  url
+                });
+              }
+            }
+          }
         }
-        text = parts.join('').trim();
+        if (!text) text = parts.join('').trim();
       }
       if (!text) {
         console.warn(`[Gemini] ${model} returned empty text payload.`);
@@ -507,12 +534,14 @@ async function askGeminiWithRag(question, matches, index) {
       }
       return {
         reply: text,
+        interactionId: data.id || null,
         sources: matches.slice(0, 2).map((m) => ({
           word: m.word,
           definition: m.def,
           diagram: m.diagram,
           synonyms: m.synonyms.slice(0, 4)
         })),
+        webSources,
         mode: 'gemini'
       };
     } catch (err) {
@@ -552,7 +581,8 @@ app.post('/api/assistant', async (req, res) => {
 
   const matches = searchRagEntries(question, index, 4);
   if (process.env.GEMINI_API_KEY) {
-    const live = await askGeminiWithRag(question, matches, index);
+    const previousInteractionId = req.body?.previousInteractionId || null;
+    const live = await askGeminiWithRag(question, matches, index, previousInteractionId);
     if (live) return res.json(live);
   }
 
