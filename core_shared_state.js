@@ -1461,7 +1461,7 @@ const VoiceManager = {
   },
 
   speakRevisionPrompt: function () {
-    this.speak("Let's revise together instead!", {
+    this.speak("Let's revise together!", {
       force: true,
       rate: 0.94,
       pitch: 1.03
@@ -1491,7 +1491,7 @@ const VoiceManager = {
       }
     };
 
-    const queue = ["Let's revise together instead!"];
+    const queue = ["Let's revise together!"];
     for (const w of list) {
       const rawDef = meanings && meanings[w] ? String(meanings[w]) : '';
       const cleanDef = rawDef.replace(/<\/?[^>]+(>|$)/g, ' ').replace(/\s+/g, ' ').trim();
