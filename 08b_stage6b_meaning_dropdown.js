@@ -144,7 +144,7 @@ const Stage6bController = {
     if (this.state.domCache.testContainer) {
       this.state.domCache.testContainer.style.display = 'block';
     }
-    this.renderTestCurrent();
+    this.renderTestCurrent({ speakIntro: true });
   },
 
   closeActiveDropdown() {
@@ -241,7 +241,7 @@ const Stage6bController = {
     }
   },
 
-  renderTestCurrent() {
+  renderTestCurrent(opts = {}) {
     const { domCache, testSequence, testIndex, gameData } = this.state;
 
     if (testIndex >= testSequence.length) return;
@@ -507,7 +507,25 @@ const Stage6bController = {
       domCache.testFeedback.className = 'feedback';
     }
 
-    // Read the opening segment and pause at the first blank
+    // Read the opening segment (after the stage instruction on the first card)
+    if (opts.speakIntro && typeof VoiceManager !== 'undefined' && VoiceManager.isEnabled()) {
+      const instrEl = document.querySelector('.s6b-instruction');
+      const instrText = instrEl ? instrEl.textContent.trim() : '';
+      if (instrText) {
+        const token = this.state.speechToken;
+        const proceedToSegment = () => {
+          if (token !== this.state.speechToken) return;
+          this.speakCurrentSegment();
+        };
+        VoiceManager.speak(instrText, {
+          rate: 0.94,
+          onend: proceedToSegment,
+          onerror: proceedToSegment
+        });
+        return;
+      }
+    }
+
     this.speakCurrentSegment();
   },
 
