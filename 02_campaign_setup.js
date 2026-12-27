@@ -246,14 +246,22 @@ document.addEventListener('DOMContentLoaded', () => {
     // Update UI with final assignment
     if (setupStatusText) setupStatusText.textContent = "ASSIGNMENT GENERATOR";
     if (setupCodeEl) setupCodeEl.innerHTML = `<span style="animation: pulse 1s ease-in-out;">${gameData.length},${gameData.letter}</span>`;
-    if (setupDescEl) setupDescEl.innerHTML = `implies.<br>Select one word starting with '<strong>${gameData.letter}</strong>' and exactly <strong>${gameData.length}</strong> letters long.`;
+    if (setupDescEl) {
+      setupDescEl.innerHTML = `
+        <span class="setup-implies-label">This implies</span>
+        <span class="setup-implies-body">Select one word starting with <strong>${gameData.letter}</strong> that is exactly <strong>${gameData.length}</strong> letters long.</span>
+        <span class="setup-implies-breakdown">
+          <strong>${gameData.length}</strong> = Word length (${gameData.length} letters) &bull; <strong>${gameData.letter}</strong> = Starting letter
+        </span>
+      `;
+    }
 
     if (setupContinueBtn) {
       setupContinueBtn.style.display = 'block';
       setupContinueBtn.textContent = 'Continue';
     }
 
-    _lastAssignmentSpeech = `Your assignment is ${gameData.length}, ${gameData.letter}. Select one word starting with ${gameData.letter} and exactly ${gameData.length} letters long.`;
+    _lastAssignmentSpeech = `Your assignment is ${gameData.length}, ${gameData.letter}. This implies: select one word starting with the letter ${gameData.letter} that is exactly ${gameData.length} letters long.`;
     if (setupReplayBtn) setupReplayBtn.style.display = 'inline-flex';
     speakText(_lastAssignmentSpeech);
   }
