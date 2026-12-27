@@ -220,6 +220,16 @@
       gap: 1.15rem;
     }
 
+    .spotlight-grid.special-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    @media (max-width: 960px) {
+      .spotlight-grid.special-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .spotlight-card {
       background: var(--card);
       border: 1.5px solid var(--gold-border);
@@ -521,7 +531,7 @@
       </p>
       <div class="hof-stats">
         <span class="hof-stat-chip">2 Creators &amp; Architects</span>
-        <span class="hof-stat-chip">2 Special Contributors</span>
+        <span class="hof-stat-chip">3 Special Contributors</span>
         <span class="hof-stat-chip">10 Professors</span>
         <span class="hof-stat-chip">10 Doctors</span>
         <span class="hof-stat-chip">45+ Educators &amp; Consultants</span>
@@ -574,7 +584,7 @@
         <h2>Special Contributors</h2>
         <span>Distinguished STEM leaders</span>
       </div>
-      <div class="spotlight-grid">
+      <div class="spotlight-grid special-3">
         <article class="spotlight-card special searchable">
           <div class="badge-row">
             <span class="role-tag">Special Contributor</span>
@@ -598,6 +608,19 @@
           <p class="spotlight-desc">
             Biomedical engineer, Dean of the School of Engineering Sciences at the University of Ghana,
             and Quiz Mistress of the National Science and Maths Quiz.
+          </p>
+        </article>
+
+        <article class="spotlight-card special searchable">
+          <div class="badge-row">
+            <span class="role-tag">Special Contributor</span>
+            <span class="monogram" aria-hidden="true">AO</span>
+          </div>
+          <h3 class="spotlight-name">Prof. Alfred Oteng-Yeboah</h3>
+          <p class="spotlight-title">UNESCO Natural Sciences Chairman, Ghana &amp; Dept. of Botany, UG</p>
+          <p class="spotlight-desc">
+            Distinguished Ghanaian botanist, Lecturer in the Department of Botany (University of Ghana, Legon),
+            and Chairman of the UNESCO Natural Sciences Committee in Ghana.
           </p>
         </article>
       </div>
