@@ -435,11 +435,16 @@ function buildLocalTutorReply(question, index) {
   };
 }
 
+let _lastGeminiStatus = null;
+
 async function askGeminiWithRag(question, matches, index) {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) return null;
 
-  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+  const preferredModel = (process.env.GEMINI_MODEL || 'gemini-4-hydrogen').trim();
+  const modelCandidates = [preferredModel, 'gemini-flash-latest', 'gemini-2.5-flash']
+    .filter((m, i, arr) => m && arr.indexOf(m) === i);
+
   const contextText = matches.length > 0
     ? matches.map((m, i) => `[${i + 1}] ${m.word}${m.synonyms.length ? ` (aliases: ${m.synonyms.slice(0, 4).join(', ')})` : ''}: ${stripTags(m.def)}`).join('\n\n')
     : 'No direct dictionary entry matched the query.';
@@ -456,54 +461,68 @@ async function askGeminiWithRag(question, matches, index) {
     `STUDENT QUESTION: ${question}`
   ].join('\n');
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 14000);
-  try {
-    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      body: JSON.stringify({ model, input: prompt }),
-      signal: controller.signal
-    });
-    if (!resp.ok) return null;
-    const data = await resp.json();
-    // Extract text from Interactions API response (supports steps/outputs variations)
-    let text = '';
-    if (typeof data.output_text === 'string') {
-      text = data.output_text;
-    } else if (Array.isArray(data.outputs)) {
-      text = data.outputs.map((o) => o.text || '').join('').trim();
-    } else if (Array.isArray(data.steps)) {
-      const parts = [];
-      for (const s of data.steps) {
-        if (s && s.type === 'model_output' && Array.isArray(s.content)) {
-          for (const c of s.content) {
-            if (c && c.text) parts.push(c.text);
+  for (const model of modelCandidates) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 14000);
+    try {
+      const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+          'Api-Revision': '2026-05-20'
+        },
+        body: JSON.stringify({ model, input: prompt }),
+        signal: controller.signal
+      });
+      _lastGeminiStatus = { status: resp.status, model, at: new Date().toISOString() };
+      if (!resp.ok) {
+        const errBody = await resp.text().catch(() => '');
+        console.warn(`[Gemini] ${model} HTTP ${resp.status}: ${errBody.slice(0, 180)}`);
+        // If auth/quota fails, no point retrying other model aliases
+        if (resp.status === 401 || resp.status === 403 || resp.status === 429) break;
+        continue;
+      }
+      const data = await resp.json();
+      // Extract text from Interactions API response (steps -> model_output -> content[].text)
+      let text = '';
+      if (typeof data.output_text === 'string' && data.output_text.trim()) {
+        text = data.output_text.trim();
+      } else if (Array.isArray(data.outputs)) {
+        text = data.outputs.map((o) => o && o.text ? o.text : '').join('').trim();
+      } else if (Array.isArray(data.steps)) {
+        const parts = [];
+        for (const s of data.steps) {
+          if (s && s.type === 'model_output' && Array.isArray(s.content)) {
+            for (const c of s.content) {
+              if (c && typeof c.text === 'string') parts.push(c.text);
+            }
           }
         }
+        text = parts.join('').trim();
       }
-      text = parts.join('').trim();
+      if (!text) {
+        console.warn(`[Gemini] ${model} returned empty text payload.`);
+        continue;
+      }
+      return {
+        reply: text,
+        sources: matches.slice(0, 2).map((m) => ({
+          word: m.word,
+          definition: m.def,
+          diagram: m.diagram,
+          synonyms: m.synonyms.slice(0, 4)
+        })),
+        mode: 'gemini'
+      };
+    } catch (err) {
+      _lastGeminiStatus = { status: 'ERR', model, error: err.message, at: new Date().toISOString() };
+      console.warn(`[Gemini] ${model} fallback:`, err.message);
+    } finally {
+      clearTimeout(timeout);
     }
-    if (!text) return null;
-    return {
-      reply: text,
-      sources: matches.slice(0, 2).map((m) => ({
-        word: m.word,
-        definition: m.def,
-        diagram: m.diagram,
-        synonyms: m.synonyms.slice(0, 4)
-      })),
-      mode: 'gemini'
-    };
-  } catch (err) {
-    console.warn('Gemini tutor fallback to dictionary mode:', err.message);
-    return null;
-  } finally {
-    clearTimeout(timeout);
   }
+  return null;
 }
 
 app.get('/api/assistant/status', (_req, res) => {
@@ -511,7 +530,8 @@ app.get('/api/assistant/status', (_req, res) => {
   res.json({
     ok: true,
     entries: index.count,
-    mode: process.env.GEMINI_API_KEY ? 'gemini' : 'dictionary'
+    mode: process.env.GEMINI_API_KEY ? 'gemini' : 'dictionary',
+    lastGeminiStatus: _lastGeminiStatus
   });
 });
 
