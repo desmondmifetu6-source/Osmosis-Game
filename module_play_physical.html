@@ -521,6 +521,66 @@
       max-width: 46ch;
     }
 
+    .pp-contact-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+      max-width: 760px;
+      margin: 0 auto 1.35rem;
+    }
+
+    .pp-contact-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+      padding: 0.9rem 0.85rem;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 1.5px solid var(--line);
+      text-decoration: none;
+      color: var(--ink);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      min-height: 76px;
+    }
+
+    .pp-contact-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--navy);
+      box-shadow: 0 8px 20px rgba(23, 52, 94, 0.12);
+    }
+
+    .pp-contact-card.wa {
+      border-color: rgba(21, 128, 61, 0.28);
+      background: #f3fbf6;
+    }
+
+    .pp-contact-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+    }
+
+    .pp-contact-card.wa .pp-contact-label {
+      color: #15803d;
+    }
+
+    .pp-contact-val {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--navy);
+      word-break: break-word;
+    }
+
+    @media (max-width: 700px) {
+      .pp-contact-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .pp-footer {
       text-align: center;
       padding: 1.25rem 1rem 2.5rem;
@@ -1038,10 +1098,26 @@
   </section>
 
   <!-- Closing CTA -->
-  <section class="pp-section" style="padding-top: 0;">
+  <section class="pp-section" id="order-copy" style="padding-top: 0;">
     <div class="pp-cta">
       <h2>Get a Copy and Play Today</h2>
-      <p>Play with friends, family, or classmates using the 6-in-1 STEM Dictionary.</p>
+      <p>Want to buy the printed 6-in-1 STEM Dictionary? Call, WhatsApp, or email us directly.</p>
+
+      <div class="pp-contact-grid">
+        <a href="https://wa.me/233248919104" target="_blank" rel="noopener noreferrer" class="pp-contact-card wa">
+          <span class="pp-contact-label">WhatsApp</span>
+          <span class="pp-contact-val">💬 0248919104</span>
+        </a>
+        <a href="tel:0248919104" class="pp-contact-card">
+          <span class="pp-contact-label">Phone Call</span>
+          <span class="pp-contact-val">📞 0248919104</span>
+        </a>
+        <a href="mailto:godfriedfunkor@gmail.com" class="pp-contact-card">
+          <span class="pp-contact-label">Email</span>
+          <span class="pp-contact-val">✉️ godfriedfunkor@gmail.com</span>
+        </a>
+      </div>
+
       <div class="pp-btn-row" style="justify-content: center;">
         <a href="01_home_menu.html" class="pp-btn pp-btn-primary">← Back to Menu</a>
         <a href="module_about.html" class="pp-btn pp-btn-light">More About Osmosis</a>
