@@ -47,7 +47,7 @@ const Stage2Controller = {
       revisionContainer: document.getElementById('revision-container'),
       lap1Container: document.getElementById('lap1-container'),
       revList: document.getElementById('rev-list'),
-      revTimer: document.getElementById('rev-timer'),
+      reviseTogetherBtn: document.getElementById('revise-together-btn'),
       startEarlyBtn: document.getElementById('start-test-early-btn'),
       lap1Input: document.getElementById('lap1-input'),
       lap1Submit: document.getElementById('lap1-submit'),
@@ -65,6 +65,14 @@ const Stage2Controller = {
 
   attachListeners() {
     const { domCache } = this.state;
+    if (domCache.reviseTogetherBtn) {
+      domCache.reviseTogetherBtn.addEventListener('click', () => {
+        if (typeof VoiceManager !== 'undefined') {
+          VoiceManager.reviseTogether(this.state.gameData.selectedWords, this.state.meanings, domCache.reviseTogetherBtn);
+        }
+      });
+    }
+
     if (domCache.startEarlyBtn) {
       domCache.startEarlyBtn.addEventListener('click', () => {
         this.clearTimer();
@@ -155,14 +163,12 @@ const Stage2Controller = {
     if (domCache.revList) domCache.revList.innerHTML = '';
 
     // Render each word with audio controls and formatted scientific definition
-    let totalChars = 0;
     const resetAllPauseBtns = () => {
       document.querySelectorAll('.rev-pause-btn').forEach(b => { b.innerHTML = '⏸️ Pause'; });
     };
 
     gameData.selectedWords.forEach(w => {
       const meaning = meanings[w] || 'Definition unavailable';
-      totalChars += meaning.length;
 
       const formattedDef = (typeof window.formatScienceText === 'function')
         ? window.formatScienceText(meaning)
@@ -190,6 +196,11 @@ const Stage2Controller = {
       const speakText = (text, rate) => {
         resetAllPauseBtns();
         if (typeof VoiceManager === 'undefined') return;
+        if (domCache.reviseTogetherBtn) {
+          domCache.reviseTogetherBtn.dataset.revising = 'false';
+          domCache.reviseTogetherBtn.textContent = "🔊 Let's Revise Together";
+          VoiceManager._reviseSessionId++;
+        }
         const resetPause = () => { if (pauseBtn) pauseBtn.innerHTML = '⏸️ Pause'; };
         const opts = { force: true, onend: resetPause, onerror: resetPause };
         if (rate) opts.rate = rate;
@@ -220,21 +231,11 @@ const Stage2Controller = {
       }
     });
 
-    // Dynamic timer: based on total characters in all definitions
-    // Avg reading speed ~1000 chars/min = ~16.7 chars/sec, we use 12 chars/sec (generous)
-    // Add 30s base buffer. Clamp between 45s and 5 minutes.
-    const dynamicTime = Math.min(300, Math.max(45, Math.round(totalChars / 12) + 30));
-
-    let timeLeft = dynamicTime;
-    if (domCache.revTimer) domCache.revTimer.textContent = this.formatTime(timeLeft);
-
-    this.state.timerInt = setInterval(() => {
-      if (domCache.revTimer) domCache.revTimer.textContent = this.formatTime(timeLeft);
-      if (timeLeft-- <= 0) {
-        this.clearTimer();
-        this.startTestPhase();
-      }
-    }, 1000);
+    // No time limit on Stage 2 revision — user presses Proceed when ready
+    this.clearTimer();
+    if (typeof VoiceManager !== 'undefined') {
+      setTimeout(() => VoiceManager.speakRevisionPrompt(), 250);
+    }
   },
 
   clearTimer() {
@@ -246,7 +247,9 @@ const Stage2Controller = {
 
   startTestPhase() {
     if (typeof VoiceManager !== 'undefined') {
-      try { VoiceManager.stop(); } catch (_) {}
+      try {
+        VoiceManager.stopReviseTogether(this.state.domCache.reviseTogetherBtn);
+      } catch (_) {}
     }
     const { domCache, gameData } = this.state;
     if (domCache.revisionContainer) domCache.revisionContainer.style.display = 'none';

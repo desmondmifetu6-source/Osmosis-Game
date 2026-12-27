@@ -36,6 +36,23 @@ function startRevisionPhase() {
   revisionContainer.style.display = 'flex'; // Make the study desk visible
 
   const listEl = document.getElementById('rev-list'); // The blank piece of paper
+  const reviseTogetherBtn = document.getElementById('revise-together-btn');
+
+  if (reviseTogetherBtn) {
+    reviseTogetherBtn.addEventListener('click', () => {
+      if (typeof VoiceManager !== 'undefined') {
+        VoiceManager.reviseTogether(state.selectedWords, state.meanings, reviseTogetherBtn);
+      }
+    });
+  }
+
+  const cancelReviseAll = () => {
+    if (reviseTogetherBtn && typeof VoiceManager !== 'undefined') {
+      reviseTogetherBtn.dataset.revising = 'false';
+      reviseTogetherBtn.textContent = "🔊 Let's Revise Together";
+      VoiceManager._reviseSessionId++;
+    }
+  };
 
   // For every single word the player collected...
   state.selectedWords.forEach(w => {
@@ -76,6 +93,7 @@ function startRevisionPhase() {
 
     if (pronounceBtn) {
       pronounceBtn.addEventListener('click', () => {
+        cancelReviseAll();
         if (pauseBtn) pauseBtn.innerHTML = '⏸️ Pause';
         if (typeof VoiceManager !== 'undefined') {
           VoiceManager.speak(w, {
@@ -97,6 +115,7 @@ function startRevisionPhase() {
 
     if (defBtn) {
       defBtn.addEventListener('click', () => {
+        cancelReviseAll();
         if (pauseBtn) pauseBtn.innerHTML = '⏸️ Pause';
         if (typeof VoiceManager !== 'undefined') {
           VoiceManager.speak(defText, {
@@ -119,6 +138,10 @@ function startRevisionPhase() {
       }
     }
   });
+
+  if (typeof VoiceManager !== 'undefined') {
+    setTimeout(() => VoiceManager.speakRevisionPrompt(), 250);
+  }
 
   // The clock! 300 seconds = exactly 5 minutes.
   let timeLeft = 300;
@@ -151,6 +174,8 @@ function startRevisionPhase() {
 // Function: endRevisionPhase
 // Throws the player out of the reading room and right into Stage 5!
 function endRevisionPhase() {
-  if (typeof VoiceManager !== 'undefined') VoiceManager.stop();
+  if (typeof VoiceManager !== 'undefined') {
+    VoiceManager.stopReviseTogether(document.getElementById('revise-together-btn'));
+  }
   navigateWithTransition('08_stage6_definition_selection.html');
 }

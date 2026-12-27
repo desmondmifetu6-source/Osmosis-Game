@@ -1448,6 +1448,77 @@ const VoiceManager = {
 
   isSpeaking: function () {
     return this._isPendingSpeak || !!(this.synth && (this.synth.speaking || this.synth.pending)) || this._isPaused;
+  },
+
+  _reviseSessionId: 0,
+
+  stopReviseTogether: function (btnEl) {
+    this._reviseSessionId++;
+    this.stop();
+    if (btnEl) {
+      btnEl.textContent = "🔊 Let's Revise Together";
+    }
+  },
+
+  speakRevisionPrompt: function () {
+    this.speak("Let's revise together instead!", {
+      force: true,
+      rate: 0.94,
+      pitch: 1.03
+    });
+  },
+
+  reviseTogether: function (words, meanings, btnEl) {
+    const isRunning = btnEl && btnEl.dataset.revising === 'true';
+    if (isRunning) {
+      btnEl.dataset.revising = 'false';
+      this.stopReviseTogether(btnEl);
+      return;
+    }
+
+    const list = Array.isArray(words) ? words.filter(Boolean) : [];
+    const sessionId = ++this._reviseSessionId;
+    if (btnEl) {
+      btnEl.dataset.revising = 'true';
+      btnEl.textContent = '⏹ Stop Revision';
+    }
+
+    const finishSession = () => {
+      if (sessionId !== this._reviseSessionId) return;
+      if (btnEl) {
+        btnEl.dataset.revising = 'false';
+        btnEl.textContent = "🔊 Let's Revise Together";
+      }
+    };
+
+    const queue = ["Let's revise together instead!"];
+    for (const w of list) {
+      const rawDef = meanings && meanings[w] ? String(meanings[w]) : '';
+      const cleanDef = rawDef.replace(/<\/?[^>]+(>|$)/g, ' ').replace(/\s+/g, ' ').trim();
+      queue.push(cleanDef ? `${w}. ${cleanDef}` : w);
+    }
+
+    let idx = 0;
+    const speakNext = () => {
+      if (sessionId !== this._reviseSessionId) return;
+      if (idx >= queue.length) {
+        finishSession();
+        return;
+      }
+      const line = queue[idx++];
+      this.speak(line, {
+        force: true,
+        rate: 0.94,
+        pitch: 1.02,
+        onend: () => {
+          if (sessionId !== this._reviseSessionId) return;
+          setTimeout(speakNext, 260);
+        },
+        onerror: finishSession
+      });
+    };
+
+    speakNext();
   }
 };
 
