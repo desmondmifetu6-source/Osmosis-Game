@@ -364,6 +364,82 @@
       line-height: 1.45;
     }
 
+    .hof-letter-btn {
+      margin-top: 0.65rem;
+      align-self: flex-start;
+      border: 1px solid rgba(23, 52, 94, 0.25);
+      background: #eef3fa;
+      color: var(--navy);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.36rem 0.85rem;
+      border-radius: 999px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .hof-letter-btn:hover {
+      background: #dfe9f7;
+    }
+
+    dialog.hof-lightbox {
+      width: min(94vw, 760px);
+      max-height: 92vh;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 0;
+      background: #ffffff;
+      box-shadow: 0 24px 64px rgba(15, 23, 42, 0.35);
+      overflow: hidden;
+    }
+
+    dialog.hof-lightbox::backdrop {
+      background: rgba(20, 14, 8, 0.72);
+    }
+
+    .hof-lb-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1.1rem;
+      border-bottom: 1px solid var(--line);
+      background: #faf5eb;
+    }
+
+    .hof-lb-title {
+      margin: 0;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      color: var(--navy);
+    }
+
+    .hof-lb-close {
+      border: 1px solid var(--line);
+      background: #ffffff;
+      color: var(--navy);
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      font-size: 1.2rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .hof-lb-body {
+      padding: 1rem;
+      max-height: 78vh;
+      overflow: auto;
+      text-align: center;
+    }
+
+    .hof-lb-img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+    }
+
     /* Expandable Full Lists */
     .hof-details {
       background: var(--card);
@@ -679,12 +755,6 @@
           <h3 class="person-name">Prof. Theophilus A. Ossei-Anto</h3>
           <p class="person-role">Former Lecturer, University of Cape Coast, Cape Coast.</p>
         </article>
-
-        <article class="person-card searchable">
-          <p class="person-subject">CSIR Assessment</p>
-          <h3 class="person-name">Prof. Robert Kingsford-Adaboh</h3>
-          <p class="person-role">Chairman of Council, CSIR and Ag. Dean, School of Physical and Mathematical Sciences, University of Ghana.</p>
-        </article>
       </div>
     </section>
 
@@ -748,12 +818,6 @@
           <h3 class="person-name">Prof. Isaac Wiafe</h3>
           <p class="person-role">Lecturer, Department of Computer Science, University of Ghana, Legon.</p>
         </article>
-
-        <article class="person-card searchable">
-          <p class="person-subject">Science Education (UCC)</p>
-          <h3 class="person-name">Prof. Eugene A. Johnson</h3>
-          <p class="person-role">Head of Department, Department of Science Education, University of Cape Coast.</p>
-        </article>
       </div>
     </section>
 
@@ -761,31 +825,49 @@
     <section class="hof-section">
       <div class="hof-section-head">
         <h2>National Endorsements</h2>
-        <span>Assessment and adoption leaders</span>
+        <span>Assessment and adoption leaders with official letters</span>
       </div>
       <div class="people-grid">
+        <article class="person-card searchable">
+          <p class="person-subject">CSIR</p>
+          <h3 class="person-name">Prof. Robert Kingsford-Adaboh</h3>
+          <p class="person-role">Chairman of Council, CSIR and Ag. Dean, School of Physical and Mathematical Sciences, University of Ghana.</p>
+          <button type="button" class="hof-letter-btn" data-lb-src="assets/about_pdf_pages/page_5.jpg" data-lb-title="CSIR Assessment Letter (Prof. Robert Kingsford-Adaboh)">See Letter</button>
+        </article>
+
+        <article class="person-card searchable">
+          <p class="person-subject">UCC Science Education</p>
+          <h3 class="person-name">Prof. Eugene A. Johnson</h3>
+          <p class="person-role">Head of Department, Department of Science Education, University of Cape Coast.</p>
+          <button type="button" class="hof-letter-btn" data-lb-src="assets/about_pdf_pages/page_7.jpg" data-lb-title="UCC Assessment Letter (Prof. Eugene A. Johnson)">See Letter</button>
+        </article>
+
         <article class="person-card searchable">
           <p class="person-subject">NaCCA</p>
           <h3 class="person-name">Felicia Boakye-Yiadom (Mrs.)</h3>
           <p class="person-role">Acting Executive Secretary, National Council for Curriculum and Assessment, Ministry of Education.</p>
+          <button type="button" class="hof-letter-btn" data-lb-src="assets/about_pdf_pages/page_11.jpg" data-lb-title="NaCCA Approval Letter (Felicia Boakye-Yiadom)">See Letter</button>
         </article>
 
         <article class="person-card searchable">
           <p class="person-subject">GAST</p>
           <h3 class="person-name">Rev. Thomas K. Arboh</h3>
           <p class="person-role">President, Ghana Association of Science Teachers.</p>
+          <button type="button" class="hof-letter-btn" data-lb-src="assets/about_pdf_pages/page_9.jpg" data-lb-title="GAST Assessment Letter (Rev. Thomas K. Arboh)">See Letter</button>
         </article>
 
         <article class="person-card searchable">
           <p class="person-subject">CHASS</p>
           <h3 class="person-name">Samuel Ofori-Adjei</h3>
           <p class="person-role">President, Conference of Heads of Assisted Secondary Schools and African Confederation of Principals.</p>
+          <button type="button" class="hof-letter-btn" data-lb-src="assets/about_pdf_pages/page_12.jpg" data-lb-title="CHASS Assessment Letter (Samuel Ofori-Adjei)">See Letter</button>
         </article>
 
         <article class="person-card searchable">
           <p class="person-subject">NCPTA</p>
           <h3 class="person-name">Alexander Yaw Danso</h3>
           <p class="person-role">National President, National Council of Parent-Teacher Associations.</p>
+          <button type="button" class="hof-letter-btn" data-lb-src="assets/about_pdf_pages/page_13.jpg" data-lb-title="NCPTA Adoption Letter (Alexander Yaw Danso)">See Letter</button>
         </article>
       </div>
     </section>
@@ -872,9 +954,44 @@
     </footer>
   </main>
 
+  <dialog id="hof-lightbox" class="hof-lightbox" closedby="any" aria-labelledby="hof-lb-title">
+    <div class="hof-lb-head">
+      <h2 id="hof-lb-title" class="hof-lb-title">Official Letter</h2>
+      <form method="dialog" style="margin:0;">
+        <button type="submit" class="hof-lb-close" aria-label="Close">&times;</button>
+      </form>
+    </div>
+    <div class="hof-lb-body">
+      <img id="hof-lb-img" class="hof-lb-img" src="" alt="Endorsement letter">
+    </div>
+  </dialog>
+
   <script src="core_shared_state.js"></script>
   <script>
     (function () {
+      const dialog = document.getElementById('hof-lightbox');
+      const lbTitle = document.getElementById('hof-lb-title');
+      const lbImg = document.getElementById('hof-lb-img');
+      document.querySelectorAll('[data-lb-src]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!dialog) return;
+          lbTitle.textContent = btn.getAttribute('data-lb-title') || 'Official Letter';
+          lbImg.src = btn.getAttribute('data-lb-src');
+          lbImg.alt = lbTitle.textContent;
+          if (typeof dialog.showModal === 'function') dialog.showModal();
+          else dialog.setAttribute('open', '');
+        });
+      });
+      if (dialog) {
+        dialog.addEventListener('close', () => { lbImg.src = ''; });
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+          dialog.addEventListener('click', (e) => {
+            const r = dialog.getBoundingClientRect();
+            if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+          });
+        }
+      }
+
       const search = document.getElementById('hof-search');
       if (!search) return;
       const items = Array.from(document.querySelectorAll('.searchable'));
