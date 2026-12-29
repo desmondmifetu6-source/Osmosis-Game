@@ -1,7 +1,15 @@
 // =====================================================================
 // FILE: sw.js (Osmosis Service Worker - Offline & PWA Engine)
 // =====================================================================
-const CACHE_NAME = 'osmosis-core-v52';
+const CACHE_NAME = 'osmosis-core-v53';
+const DATA_CACHE_NAME = 'osmosis-data-v1';
+
+// Heavy dictionary bundles cached persistently across app updates (bump DATA_CACHE_NAME only when dictionary data changes)
+const DATA_ASSETS = [
+  './core_dictionary.js',
+  './hunt_dictionary.js',
+  './core_dictionary_diagrams.js'
+];
 
 // Core Application Shell: essential files for full offline play
 const PRECACHE_ASSETS = [
@@ -19,9 +27,6 @@ const PRECACHE_ASSETS = [
   './micro_animations/Done.mp4',
   './micro_animations/Success Loader.mp4',
   './micro_animations/Successfully Done.mp4',
-  './core_dictionary.js',
-  './hunt_dictionary.js',
-  './core_dictionary_diagrams.js',
   './core_formula_renderer.js',
   './core_distractor_engine.js',
   './core_diagram_data.js',
@@ -81,29 +86,42 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// 1. INSTALL: Pre-cache the shell cleanly
+// 1. INSTALL: Pre-cache the shell cleanly, and cache heavy dictionary data only if missing
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      for (const asset of PRECACHE_ASSETS) {
-        try {
-          await cache.add(new Request(asset, { cache: 'reload' }));
-        } catch (err) {
-          console.warn('[Service Worker] Could not pre-cache:', asset, err.message);
+    Promise.all([
+      caches.open(CACHE_NAME).then(async (cache) => {
+        for (const asset of PRECACHE_ASSETS) {
+          try {
+            await cache.add(new Request(asset, { cache: 'reload' }));
+          } catch (err) {
+            console.warn('[Service Worker] Could not pre-cache:', asset, err.message);
+          }
         }
-      }
-      return self.skipWaiting();
-    })
+      }),
+      caches.open(DATA_CACHE_NAME).then(async (dataCache) => {
+        for (const asset of DATA_ASSETS) {
+          try {
+            const existing = await dataCache.match(asset, { ignoreSearch: true });
+            if (!existing) {
+              await dataCache.add(new Request(asset));
+            }
+          } catch (err) {
+            console.warn('[Service Worker] Could not pre-cache data:', asset, err.message);
+          }
+        }
+      })
+    ]).then(() => self.skipWaiting())
   );
 });
 
-// 2. ACTIVATE: Purge obsolete caches & take immediate control
+// 2. ACTIVATE: Purge obsolete caches while preserving persistent dictionary data cache
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME) {
+          if (key !== CACHE_NAME && key !== DATA_CACHE_NAME) {
             return caches.delete(key);
           }
         })
@@ -112,17 +130,18 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// 3. FETCH: Network-First for HTML/JS/CSS so updates ship immediately;
-//           Stale-While-Revalidate for heavy static media assets.
+// 3. FETCH: Cache-First for heavy dictionary bundles, Network-First (with ETag revalidation) for UI code,
+//           Stale-While-Revalidate for media assets.
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
-  // Skip socket.io, non-GET requests, and audio/Range streaming requests
+  // Skip socket.io, API calls, non-GET requests, and audio/Range streaming requests
   // (bypassing Range keeps MP3 streaming & seeking smooth on Chrome/Safari)
   if (
     request.method !== 'GET' ||
     url.pathname.includes('/socket.io/') ||
+    url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/music/') ||
     request.headers.get('range')
   ) {
@@ -134,15 +153,33 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const isHeavyData = /\/(core_dictionary|hunt_dictionary|core_dictionary_diagrams)\.js$/i.test(url.pathname);
+  if (isHeavyData) {
+    event.respondWith(
+      caches.open(DATA_CACHE_NAME).then((dataCache) =>
+        dataCache.match(request, { ignoreSearch: true }).then((cachedResponse) => {
+          if (cachedResponse) return cachedResponse;
+          return fetch(request).then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              dataCache.put(request, networkResponse.clone());
+            }
+            return networkResponse;
+          });
+        })
+      )
+    );
+    return;
+  }
+
   const isCodeAsset =
     request.mode === 'navigate' ||
     /\.(html|js|css)$/i.test(url.pathname) ||
     url.pathname === '/';
 
-  // Network-First for HTML/JS/CSS so pushed updates appear on the VERY FIRST visit
+  // Network-First with ETag revalidation (no-cache instead of no-store) so unchanged files use tiny 304s
   if (isCodeAsset) {
     event.respondWith(
-      fetch(request.url, { cache: 'no-store' })
+      fetch(request.url, { cache: 'no-cache' })
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();

@@ -94,8 +94,8 @@ function sendGzippedAsset(fileName, contentType, cacheControl) {
   };
 }
 
-app.get('/core_dictionary.js', sendGzippedAsset('core_dictionary.js', 'application/javascript; charset=utf-8', 'public, max-age=3600'));
-app.get('/core_shared_state.js', sendGzippedAsset('core_shared_state.js', 'application/javascript; charset=utf-8', 'no-cache, no-store, must-revalidate'));
+app.get('/core_dictionary.js', sendGzippedAsset('core_dictionary.js', 'application/javascript; charset=utf-8', 'public, max-age=604800'));
+app.get('/core_shared_state.js', sendGzippedAsset('core_shared_state.js', 'application/javascript; charset=utf-8', 'no-cache, must-revalidate'));
 app.get('/favicon.ico', (_req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=86400');
   res.type('image/svg+xml');
@@ -114,7 +114,9 @@ app.use(express.static(__dirname, {
   dotfiles: 'ignore',
   setHeaders: (res, filePath) => {
     if (filePath.endsWith('.html') || filePath.endsWith('.js') || filePath.endsWith('.css')) {
-      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    } else if (/\.(png|jpe?g|webp|gif|svg|mp3|mp4|woff2?|json)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=86400');
     }
   }
 }));
