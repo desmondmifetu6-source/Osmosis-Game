@@ -715,3 +715,13 @@ Source Folder: `p_diagrams/` (September 29, 2026 Pristine Author Captures)
 | 120 | `Screenshot_29-9-2026_15577_.jpeg` | Pyramid (vertex, slant height, base) | `dict_pyramid.png` | pyramid, square pyramid |
 | 121 | `Screenshot_29-9-2026_155811_.jpeg` | Pyranose ring structure | `dict_pyranose.png` | pyranose, pyranose ring |
 | 122 | `Screenshot_29-9-2026_155821_.jpeg` | Chemical Structure of Pyrene | `dict_pyrene.png` | pyrene |
+
+---
+
+## Heartfelt Appreciation to Mr. Godfried Funkor
+
+Special gratitude and deep appreciation to **Mr. Godfried Funkor** — author of *The 6-In-1 Science, Technology and Mathematics Dictionary* and a true **father figure** to Desmond Mifetu.
+
+Thank you for your unwavering guidance, trust, patience, encouragement, and support throughout this journey. Your wisdom, belief, and fatherly care laid the foundation that made **Osmosis** possible. This project stands not only as a celebration of STEM education, but as a lasting tribute to your mentorship and kindness.
+
+*With deepest gratitude and respect — Desmond Mifetu*

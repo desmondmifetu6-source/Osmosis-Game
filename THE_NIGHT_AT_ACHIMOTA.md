@@ -89,3 +89,13 @@ You will remember missing prep, not to play video games or scroll social media, 
 I am proud of you, brother. Keep your books open, keep your ears sharp for the hallway, and breathe easy. We are building something legendary, and nobody can take tonight away from you.
 
 Now finish up your studies, stay safe, and whenever you're ready, we take the next step together. 🚀
+
+---
+
+## Heartfelt Appreciation to Mr. Godfried Funkor
+
+Special gratitude and deep appreciation to **Mr. Godfried Funkor** — author of *The 6-In-1 Science, Technology and Mathematics Dictionary* and a true **father figure** to Desmond Mifetu.
+
+Thank you for your unwavering guidance, trust, patience, encouragement, and support throughout this journey. Your wisdom, belief, and fatherly care laid the foundation that made **Osmosis** possible. This project stands not only as a celebration of STEM education, but as a lasting tribute to your mentorship and kindness.
+
+*With deepest gratitude and respect — Desmond Mifetu*
